@@ -115,8 +115,22 @@ jobs:
           echo "::add-mask::$key"
           echo "UPDATE_KEY=$key" >> "$GITHUB_ENV"
 
+      - name: Number this version
+        # Counts our builds of one Telegram version, from 0. Only shown to people: the app compares run numbers.
+        run: |
+          version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties)"
+          if gh release download app-update --pattern update.json --output "$RUNNER_TEMP/last.json"; then
+            revision="$(jq --arg v "$version" 'if .version == $v then (.revision // .build) + 1 else 0 end' "$RUNNER_TEMP/last.json")"
+          else
+            echo "::warning::No published update to count from"
+            revision=0
+          fi
+          echo "This is $version.$revision"
+          { echo "REVISION=$revision"; echo "FULL_VERSION=$version.$revision"; } >> "$GITHUB_ENV"
+
       - name: Build
         env:
+          ORG_GRADLE_PROJECT_REVISION: ${{ env.REVISION }}
           ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
@@ -190,7 +204,7 @@ jobs:
         if: inputs.release || github.event_name == 'push'
         run: |
           version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties)"
-          apk="out/Telegram-$version-${{ github.run_number }}.apk"
+          apk="out/Telegram-$FULL_VERSION.apk"
           cp out/telegram.apk "$apk"
           {
             echo "Private build with a download manager. Not for distribution."
@@ -200,7 +214,7 @@ jobs:
             echo "SHA-256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
           } > "$RUNNER_TEMP/notes.md"
           gh release create "v$version-private.${{ github.run_number }}" "$apk" --target "$GITHUB_SHA" \
-            --title "Telegram $version (${{ github.run_number }})" --notes-file "$RUNNER_TEMP/notes.md" --draft
+            --title "Telegram $FULL_VERSION" --notes-file "$RUNNER_TEMP/notes.md" --draft
 
       - name: Publish the encrypted update for the app
         # The app reads this without a GitHub token. The release is public, but only the app has the key.
@@ -210,9 +224,9 @@ jobs:
           file="update-${{ github.run_number }}.bin"
           iv="$(openssl rand -hex 16)"
           openssl enc -aes-256-ctr -K "$UPDATE_KEY" -iv "$iv" -in out/telegram.apk -out "out/$file"
-          jq -n --argjson build "${{ github.run_number }}" --arg version "$version" --arg file "$file" --arg iv "$iv" \
+          jq -n --argjson build "${{ github.run_number }}" --argjson revision "$REVISION" --arg version "$version" --arg file "$file" --arg iv "$iv" \
             --arg sha256 "$(sha256sum out/telegram.apk | cut -d' ' -f1)" --argjson size "$(stat -c %s out/telegram.apk)" \
-            '{$build, $version, $file, $iv, $sha256, $size}' > out/update.json
+            '{$build, $revision, $version, $file, $iv, $sha256, $size}' > out/update.json
           gh release view app-update > /dev/null 2>&1 || gh release create app-update --prerelease --target "$GITHUB_SHA" \
             --title "App update data (encrypted)" --notes "Read by the app itself. Not an APK."
           # The description goes last, so that it never names a file that is not there yet.

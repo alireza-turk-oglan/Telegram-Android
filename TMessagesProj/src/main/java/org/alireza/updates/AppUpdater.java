@@ -54,6 +54,7 @@ public final class AppUpdater {
 
     private static final class Update {
         int build;
+        int revision;
         String version;
         String url;
         String iv;
@@ -78,7 +79,12 @@ public final class AppUpdater {
     public static CharSequence settingsInfo() {
         return hasUpdate()
             ? pick("New version ", "نسخهٔ جدید ") + prefs().getString(KEY_FOUND_VERSION, "")
-            : pick("Version ", "نسخهٔ ") + version(BuildConfig.BUILD_VERSION_STRING, BuildConfig.BUILD_NUMBER);
+            : pick("Version ", "نسخهٔ ") + installedVersion();
+    }
+
+    /** Also for the version text at the end of the settings. */
+    public static String installedVersion() {
+        return isEnabled() ? version(BuildConfig.BUILD_VERSION_STRING, BuildConfig.REVISION) : BuildConfig.BUILD_VERSION_STRING;
     }
 
     /** The sign at the end of the settings row. */
@@ -91,8 +97,8 @@ public final class AppUpdater {
     }
 
     /** Telegram's version and our build number after it, such as 13.5.0.9. */
-    private static String version(String telegramVersion, int build) {
-        return telegramVersion + "." + build;
+    private static String version(String telegramVersion, int revision) {
+        return telegramVersion + "." + revision;
     }
 
     /** For Telegram's own "update the app" buttons. False when the caller should open the web page instead. */
@@ -141,7 +147,7 @@ public final class AppUpdater {
                     prefs().edit()
                         .putLong(KEY_LAST_CHECK, now)
                         .putInt(KEY_FOUND_BUILD, found.build)
-                        .putString(KEY_FOUND_VERSION, version(found.version, found.build))
+                        .putString(KEY_FOUND_VERSION, version(found.version, found.revision))
                         .putInt(KEY_OFFERED_BUILD, newer && !activity.isFinishing() ? found.build : prefs().getInt(KEY_OFFERED_BUILD, 0))
                         .apply();
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
@@ -179,6 +185,7 @@ public final class AppUpdater {
             final JSONObject json = new JSONObject(out.toString("UTF-8"));
             final Update update = new Update();
             update.build = json.getInt("build");
+            update.revision = json.getInt("revision");
             update.version = json.getString("version");
             update.url = new URL(new URL(BuildConfig.UPDATE_URL), json.getString("file")).toString();
             update.iv = json.getString("iv");
@@ -193,7 +200,7 @@ public final class AppUpdater {
     private static void offer(Activity activity, Update update) {
         new AlertDialog.Builder(activity)
             .setTitle(pick("New version", "نسخهٔ جدید"))
-            .setMessage(version(update.version, update.build) + "\n" + AndroidUtilities.formatFileSize(update.size))
+            .setMessage(version(update.version, update.revision) + "\n" + AndroidUtilities.formatFileSize(update.size))
             .setPositiveButton(pick("Update", "آپدیت"), (dialog, which) -> download(activity, update))
             .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
             .show();
@@ -256,7 +263,7 @@ public final class AppUpdater {
      * is kept there. The installer uses file(), so it does not wait for this copy, nor does it need it.
      */
     private static void saveCopy(Update update) {
-        final String name = "Telegram-" + version(update.version, update.build) + ".apk";
+        final String name = "Telegram-" + version(update.version, update.revision) + ".apk";
         final ContentResolver resolver = ApplicationLoader.applicationContext.getContentResolver();
         final String previous = prefs().getString(KEY_SAVED_COPY, null);
         try {
