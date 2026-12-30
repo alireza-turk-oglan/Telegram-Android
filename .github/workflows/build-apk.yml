@@ -223,8 +223,6 @@ jobs:
             echo
             echo "CPU: $ABIS"
             echo
-            echo "Commit: $GITHUB_SHA"
-            echo
             echo "SHA-256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
           } > "$RUNNER_TEMP/notes.md"
           # No --target: GitHub refuses a commit whose workflow files differ from master's, which happens when one of
