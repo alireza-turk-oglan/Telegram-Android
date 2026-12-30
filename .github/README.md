@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-# تلگرام با Tg Tools (غیررسمی)
+# تلگرام با Tg Setting (غیررسمی)
 
 نسخه‌ای شخصی و **غیررسمی** از تلگرام اندروید، با یک دانلود منیجر و چند ابزار کوچک.
 
@@ -38,6 +38,6 @@
 ## English
 
 An **unofficial** personal build of Telegram for Android. It is not made, endorsed or supported by Telegram;
-It adds a download manager (speed, queue, pause and resume), "Download" and "Copy part of text" in the message menu, numeric IDs in profiles, a sign for mutual contacts, and in-app updates. The additions are in Settings under **Tg Tools**, in English and Persian.
+It adds a download manager (speed, queue, pause and resume), "Download" and "Copy part of text" in the message menu, numeric IDs in profiles, a sign for mutual contacts, and in-app updates. The download manager and **Tg Setting** are at the top of Settings, in English and Persian.
 
 Based on [Telegram for Android](https://github.com/TelegramMessenger/Telegram-Android) and licensed under [GPL v2](../LICENSE).

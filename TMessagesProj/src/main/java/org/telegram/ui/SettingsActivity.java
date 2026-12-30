@@ -815,7 +815,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (org.alireza.updates.AppUpdater.isEnabled()) {
             items.add(SettingCell.Factory.of(1002, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg_retry, org.alireza.updates.AppUpdater.settingsTitle(), org.alireza.updates.AppUpdater.settingsInfo(), org.alireza.updates.AppUpdater.settingsValue()));
         }
-        items.add(SettingCell.Factory.of(1001, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_customize, org.alireza.tools.TgToolsActivity.TITLE, org.alireza.tools.TgToolsActivity.settingsInfo()));
+        items.add(SettingCell.Factory.of(1003, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_download, org.alireza.downloads.DownloadManagerActivity.settingsTitle(), org.alireza.downloads.DownloadManagerActivity.settingsInfo()));
+        items.add(SettingCell.Factory.of(1001, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.msg_customize, org.alireza.tools.TgToolsActivity.TITLE, org.alireza.tools.TgToolsActivity.settingsInfo()));
         items.add(UItem.asShadow(null));
 
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
@@ -951,6 +952,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 1002:
                 org.alireza.updates.AppUpdater.check(getParentActivity(), true, null);
+                break;
+            case 1003:
+                presentSettingFragment(new org.alireza.downloads.DownloadManagerActivity());
                 break;
             case 1001:
                 presentSettingFragment(new org.alireza.tools.TgToolsActivity());

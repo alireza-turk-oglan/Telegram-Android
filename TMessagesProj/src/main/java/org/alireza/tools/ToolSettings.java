@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 import org.telegram.messenger.ApplicationLoader;
 
-/** The switches in Tg Tools. All of them are on until the user turns them off. */
+/** The switches in Tg Setting. All of them are on until the user turns them off. */
 public enum ToolSettings {
 
     NUMERIC_ID("numericId"),
