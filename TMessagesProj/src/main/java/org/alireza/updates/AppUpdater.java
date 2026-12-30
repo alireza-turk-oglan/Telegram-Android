@@ -1,5 +1,7 @@
 package org.alireza.updates;
 
+import static org.alireza.tools.Texts.pick;
+
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -378,14 +380,5 @@ public final class AppUpdater {
 
     private static SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences("app_updater", Context.MODE_PRIVATE);
-    }
-
-    private static String pick(String en, String fa) {
-        final LocaleController.LocaleInfo info = LocaleController.getInstance().getCurrentLocaleInfo();
-        return info != null && (isPersian(info.pluralLangCode) || isPersian(info.shortName)) ? fa : en;
-    }
-
-    private static boolean isPersian(String code) {
-        return code != null && code.startsWith("fa");
     }
 }

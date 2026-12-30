@@ -35404,6 +35404,7 @@ public class ChatActivity extends BaseFragment implements
         }
         boolean preserveDim = false;
         org.alireza.downloads.DownloadMenu.onOption(option, selectedObject, selectedObjectGroup);
+        org.alireza.tools.PartialCopy.onOption(option, this, selectedObject, selectedObjectGroup);
         switch (option) {
             case OPTION_RETRY: {
                 final MessageObject object = selectedObject;
@@ -48387,6 +48388,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         org.alireza.downloads.DownloadMenu.addOption(selectedObject, selectedObjectGroup, icons, items, options);
+        org.alireza.tools.PartialCopy.addOption(selectedObject, selectedObjectGroup, icons, items, options);
 
         if (showWelcomeMessageRevertOption(primaryMessage)) {
             items.add(getString(R.string.WelcomeMessageRevert));

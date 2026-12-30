@@ -1,20 +1,12 @@
 package org.alireza.downloads;
 
-import org.telegram.messenger.LocaleController;
+import static org.alireza.tools.Texts.pick;
+
 
 /** Texts of the download manager. Kept out of strings.xml so that merging new Telegram versions stays easy. */
 final class DownloadTexts {
 
     private DownloadTexts() {}
-
-    private static String pick(String en, String fa) {
-        final LocaleController.LocaleInfo info = LocaleController.getInstance().getCurrentLocaleInfo();
-        return info != null && (isPersian(info.pluralLangCode) || isPersian(info.shortName)) ? fa : en;
-    }
-
-    private static boolean isPersian(String code) {
-        return code != null && code.startsWith("fa");
-    }
 
     static String title() { return pick("Download Manager", "مدیریت دانلود"); }
     static String info() { return pick("Speed, queue and saved files", "سرعت، صف و فایل‌ها"); }
