@@ -1,7 +1,7 @@
 name: Build APK
 
 on:
-  # Every code change on master, such as syncing the fork with Telegram, builds a new private APK.
+  # Every code change on master builds and publishes a new public APK.
   push:
     branches: [master]
     paths-ignore: ['.github/**', '**.md']
@@ -12,7 +12,7 @@ on:
         default: arm64-v8a
         type: string
       release:
-        description: Save the APK as a draft release that only you can see
+        description: Publish the APK as a public release
         default: true
         type: boolean
 
@@ -207,7 +207,7 @@ jobs:
           apk="out/Telegram-$FULL_VERSION.apk"
           cp out/telegram.apk "$apk"
           {
-            echo "Private build with a download manager. Not for distribution."
+            echo "Official public build."
             echo
             echo "CPU: $ABIS"
             echo
