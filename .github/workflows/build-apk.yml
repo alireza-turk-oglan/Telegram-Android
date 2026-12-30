@@ -1,0 +1,101 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      abis:
+        description: CPU types to build (comma-separated)
+        default: arm64-v8a
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      APP_PACKAGE: org.telegram.messenger
+    steps:
+      - name: Check secrets
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          missing=0
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_PASSWORD RELEASE_KEY_ALIAS TG_API_ID TG_API_HASH GOOGLE_SERVICES_JSON; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is missing"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Write signing key and Firebase config
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > TMessagesProj/config/release.keystore
+          printf '%s' "$GOOGLE_SERVICES_JSON" > TMessagesProj_App/google-services.json
+          if ! jq -e --arg p "$APP_PACKAGE" 'any(.client[]; .client_info.android_client_info.package_name == $p)' TMessagesProj_App/google-services.json > /dev/null; then
+            echo "::error::GOOGLE_SERVICES_JSON has no Android app for $APP_PACKAGE"
+            exit 1
+          fi
+          cp TMessagesProj_App/google-services.json TMessagesProj/google-services.json
+
+      - name: Build
+        env:
+          ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_TG_API_ID: ${{ secrets.TG_API_ID }}
+          ORG_GRADLE_PROJECT_TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          ORG_GRADLE_PROJECT_APP_ABIS: ${{ inputs.abis }}
+        run: ./gradlew --no-daemon :TMessagesProj_App:assembleAfatRelease --stacktrace
+
+      - name: Check package name and signature
+        run: |
+          apk="$(find TMessagesProj_App/build/outputs/apk -name '*.apk' | head -1)"
+          test -n "$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs "$apk"
+          test "$("$tools/aapt2" dump packagename "$apk")" = "$APP_PACKAGE"
+          mkdir -p out && cp "$apk" out/telegram-dm.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: telegram-dm-apk
+          path: out/telegram-dm.apk
+          if-no-files-found: error
+
+      - name: Remove secrets from disk
+        if: always()
+        run: rm -f TMessagesProj/config/release.keystore TMessagesProj_App/google-services.json TMessagesProj/google-services.json
