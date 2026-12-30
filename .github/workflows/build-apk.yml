@@ -11,6 +11,10 @@ on:
         description: CPU types to build (comma-separated)
         default: arm64-v8a
         type: string
+      revision:
+        description: Our own number at the end of the version (empty = the next one)
+        default: ''
+        type: string
       release:
         description: Publish the APK as a public release
         default: true
@@ -117,10 +121,18 @@ jobs:
 
       - name: Number this version
         # Counts our builds of one Telegram version, from 0. Only shown to people: the app compares run numbers.
+        env:
+          CHOSEN: ${{ inputs.revision }}
+          # The first build after this run number is number 1. To start again from 1, put the last run number here.
+          RESTART_AFTER: 14
         run: |
+          if ! [[ "$CHOSEN" =~ ^[0-9]{0,6}$ ]]; then echo "::error::The number may only have digits"; exit 1; fi
           version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties)"
-          if gh release download app-update --pattern update.json --output "$RUNNER_TEMP/last.json"; then
-            revision="$(jq --arg v "$version" 'if .version == $v then (.revision // .build) + 1 else 0 end' "$RUNNER_TEMP/last.json")"
+          if [ -n "$CHOSEN" ]; then
+            revision="$((10#$CHOSEN))"
+          elif gh release download app-update --pattern update.json --output "$RUNNER_TEMP/last.json"; then
+            revision="$(jq --arg v "$version" --argjson restart "$RESTART_AFTER" \
+              'if .version != $v then 0 elif .build <= $restart then 1 else (.revision // .build) + 1 end' "$RUNNER_TEMP/last.json")"
           else
             echo "::warning::No published update to count from"
             revision=0
