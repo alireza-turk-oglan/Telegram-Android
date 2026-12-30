@@ -14203,7 +14203,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         detailCell.setTextAndValue(text, alsoUsernamesString(username, usernames, value), infoEndRowEmpty == -1 && (isTopic || bizHoursRow != -1 || bizLocationRow != -1) && birthdayRow < 0);
                     } else if (position == peerIdRow) {
-                        detailCell.setTextAndValue(org.alireza.tools.PeerInfo.botApiId(userId, currentChat), org.alireza.tools.PeerInfo.idLabel(), false);
+                        // The mark keeps the minus on the left in right-to-left languages; the copied id is without it.
+                        detailCell.setTextAndValue("\u200E" + org.alireza.tools.PeerInfo.botApiId(userId, currentChat), org.alireza.tools.PeerInfo.idLabel(), false);
                     } else if (position == contactStateRow) {
                         final TLGen_User user = getMessagesController().getUser(userId);
                         detailCell.setTextAndValue(org.alireza.tools.PeerInfo.contactState(user), org.alireza.tools.PeerInfo.contactStateLabel(user), false);
