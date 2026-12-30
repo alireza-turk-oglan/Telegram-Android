@@ -1,6 +1,10 @@
 name: Build APK
 
 on:
+  # Every code change on master, such as syncing the fork with Telegram, builds a new private APK.
+  push:
+    branches: [master]
+    paths-ignore: ['.github/**', '**.md']
   workflow_dispatch:
     inputs:
       abis:
@@ -25,7 +29,7 @@ jobs:
     timeout-minutes: 350
     env:
       APP_PACKAGE: org.telegram.messenger
-      ABIS: ${{ inputs.abis }}
+      ABIS: ${{ inputs.abis || 'arm64-v8a' }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       # The compiled C++ code is the slow part. ccache keeps it in the "build-cache" release, which does not expire.
@@ -113,7 +117,7 @@ jobs:
           ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_TG_API_ID: ${{ secrets.TG_API_ID || secrets.API_ID }}
           ORG_GRADLE_PROJECT_TG_API_HASH: ${{ secrets.TG_API_HASH || secrets.API_HASH }}
-          ORG_GRADLE_PROJECT_APP_ABIS: ${{ inputs.abis }}
+          ORG_GRADLE_PROJECT_APP_ABIS: ${{ env.ABIS }}
         run: |
           (
             min_mem=999999; max_swap=0; min_disk=999999
@@ -175,7 +179,7 @@ jobs:
       # A draft is visible only to people with write access. Artifacts of a public repository are open to
       # every signed-in GitHub user, so the APK is not uploaded as one.
       - name: Save the APK as a private draft release
-        if: inputs.release
+        if: inputs.release || github.event_name == 'push'
         run: |
           version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties)"
           apk="out/Telegram-$version-${{ github.run_number }}.apk"
