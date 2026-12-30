@@ -2,7 +2,6 @@ package org.alireza.downloads;
 
 import static org.alireza.tools.Texts.pick;
 
-
 /** Texts of the download manager. Kept out of strings.xml so that merging new Telegram versions stays easy. */
 final class DownloadTexts {
 

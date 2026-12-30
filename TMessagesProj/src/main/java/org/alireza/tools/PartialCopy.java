@@ -6,6 +6,7 @@ import android.util.TypedValue;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.alireza.downloads.DownloadPolicy;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
@@ -25,11 +26,11 @@ public final class PartialCopy {
 
     private PartialCopy() {}
 
-    /** Goes after Telegram's "Copy" and only together with it, so protected chats, which have no "Copy", stay protected. */
+    /** Goes after Telegram's "Copy", which marks a message with a text, when {@link DownloadPolicy} allows copying. */
     public static void addOption(MessageObject message, MessageObject.GroupedMessages group,
                                  ArrayList<Integer> icons, ArrayList<CharSequence> items, ArrayList<Integer> options) {
         final int copy = options.indexOf(ChatActivity.OPTION_COPY);
-        if (copy < 0 || message == null || message.isDice() || message.messageOwner.action != null
+        if (copy < 0 || message == null || !DownloadPolicy.canCopy(message) || message.isDice() || message.messageOwner.action != null
             || text(message, group).length() < 2) {
             return;
         }
@@ -40,7 +41,7 @@ public final class PartialCopy {
 
     /** Does nothing for other options. */
     public static void onOption(int option, BaseFragment fragment, MessageObject message, MessageObject.GroupedMessages group) {
-        if (option == OPTION && message != null && fragment.getParentActivity() != null) {
+        if (option == OPTION && message != null && DownloadPolicy.canCopy(message) && fragment.getParentActivity() != null) {
             show(fragment, text(message, group));
         }
     }

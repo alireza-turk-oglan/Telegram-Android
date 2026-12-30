@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Applies {@link DownloadRules} to Telegram messages. Every "save to phone" path calls {@link #guard} or
- * {@link #filter}, so a rule changes in one file only.
+ * {@link #filter}, and our copy option calls {@link #canCopy}, so a rule changes in one file only.
  */
 public final class DownloadPolicy {
 
@@ -38,6 +38,11 @@ public final class DownloadPolicy {
 
     public static boolean canSave(MessageObject message) {
         return check(message) == DownloadRules.Reason.ALLOWED;
+    }
+
+    /** Copying a text takes it out of the app as saving a file does, so the same rules decide. */
+    public static boolean canCopy(MessageObject message) {
+        return canSave(message);
     }
 
     /** True when the message may be saved; otherwise tells the user why not. Call on the main thread. */
