@@ -165,6 +165,12 @@ public final class DownloadManager implements NotificationCenter.NotificationCen
         controller().updateFilesLoadingPriority();
     }
 
+    /** Puts the file in the list without loading it. */
+    void addPaused(MessageObject message) {
+        message.putInDownloadsStore = true;
+        controller().startDownloadFile(message.getDocument(), message);
+    }
+
     void pauseAll() {
         for (MessageObject message : downloading()) {
             pause(message);

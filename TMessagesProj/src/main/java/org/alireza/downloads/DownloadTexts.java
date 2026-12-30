@@ -36,6 +36,7 @@ final class DownloadTexts {
     static String download() { return pick("Download", "دانلود"); }
     static String pauseDownload() { return pick("Pause download", "توقف دانلود"); }
     static String queued(int count) { return count == 1 ? pick("Added to downloads", "به دانلودها اضافه شد") : pick(count + " files added to downloads", count + " فایل به دانلودها اضافه شد"); }
+    static String replaced() { return pick("The file was changed. The new one replaces it in downloads.", "فایل این پیام عوض شد. فایل جدید جایش را در دانلودها گرفت."); }
     static String save() { return pick("Save to phone", "ذخیره در گوشی"); }
     static String saved() { return pick("Saved to phone", "در گوشی ذخیره شد"); }
     static String showInChat() { return pick("Show in chat", "نمایش در چت"); }

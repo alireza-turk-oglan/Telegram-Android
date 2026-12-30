@@ -321,6 +321,7 @@ public class DownloadController extends BaseController implements NotificationCe
         }
 
         AndroidUtilities.runOnUIThread(() -> {
+            org.alireza.downloads.DownloadReplacer.attach(currentAccount);
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileLoadFailed);
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileLoaded);
             getNotificationCenter().addObserver(DownloadController.this, NotificationCenter.fileLoadProgressChanged);
