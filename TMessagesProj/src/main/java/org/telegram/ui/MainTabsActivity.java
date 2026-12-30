@@ -330,11 +330,22 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         super.onResume();
         blur3_updateColors();
         checkContactsTabBadge();
+        checkUpdateBadge();
         checkUnreadCount(true);
         checkOptionalTabs();
         checkReplacedFragments(false);
 
         showAccountChangeHint();
+    }
+
+    /** A new version of the app shows on the way to the settings: on their tab, or on the profile when Calls replace it. */
+    private void checkUpdateBadge() {
+        if (tabsView == null || tabs[INDEX_SETTINGS] == null || tabs[INDEX_PROFILE] == null) {
+            return;
+        }
+        final String badge = org.alireza.updates.AppUpdater.hasUpdate() ? "!" : null;
+        tabs[INDEX_SETTINGS].setCounter(badge, true, true);
+        tabs[INDEX_PROFILE].setCounter(callsTabShown ? badge : null, true, true);
     }
 
     private void checkContactsTabBadge() {
@@ -1079,6 +1090,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 updateLayout.updateFileProgress(args);
             }
         } else if (id == NotificationCenter.appUpdateAvailable) {
+            checkUpdateBadge();
             if (updateLayout != null && LaunchActivity.instance != null) {
                 updateLayout.updateAppUpdateViews(currentAccount, LaunchActivity.instance.getMainFragmentsStackSize() == 1);
             }
@@ -1127,6 +1139,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (fragmentView != null && tabsView != null) {
             checkUi_optionalTabsVisible(fragmentView.isAttachedToWindow());
             checkContactsTabBadge();
+            checkUpdateBadge();
             if (newsChanged) selectTab(viewPager.getCurrentPosition(), false);
         }
         checkReplacedFragments(false);

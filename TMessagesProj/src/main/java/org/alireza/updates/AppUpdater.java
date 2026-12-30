@@ -10,6 +10,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
@@ -31,8 +32,14 @@ import java.net.URL;
  */
 public final class AppUpdater {
 
-    private static final long CHECK_INTERVAL = 6 * 60 * 60 * 1000L;
+    /** Every start of the app checks; returning to it checks again only after this long. */
+    private static final long CHECK_INTERVAL = 15 * 60 * 1000L;
     private static final String KEY_LAST_CHECK = "lastCheck";
+    /** The newest build seen, and its version; the sign in the app stays until that build is installed. */
+    private static final String KEY_FOUND_BUILD = "foundBuild";
+    private static final String KEY_FOUND_VERSION = "foundVersion";
+    /** The last build whose dialog was shown without asking, so that each one interrupts only once. */
+    private static final String KEY_OFFERED_BUILD = "offeredBuild";
 
     private static final class Update {
         int build;
@@ -44,6 +51,7 @@ public final class AppUpdater {
     }
 
     private static boolean busy;
+    private static boolean checkedSinceStart;
 
     private AppUpdater() {}
 
@@ -57,7 +65,23 @@ public final class AppUpdater {
     }
 
     public static CharSequence settingsInfo() {
-        return pick("Build ", "بیلد ") + BuildConfig.BUILD_NUMBER;
+        return hasUpdate()
+            ? pick("New version ", "نسخهٔ جدید ") + prefs().getString(KEY_FOUND_VERSION, "")
+            : pick("Version ", "نسخهٔ ") + version(BuildConfig.BUILD_VERSION_STRING, BuildConfig.BUILD_NUMBER);
+    }
+
+    /** The sign at the end of the settings row. */
+    public static CharSequence settingsValue() {
+        return hasUpdate() ? pick("New", "جدید") : null;
+    }
+
+    public static boolean hasUpdate() {
+        return isEnabled() && prefs().getInt(KEY_FOUND_BUILD, 0) > BuildConfig.BUILD_NUMBER;
+    }
+
+    /** Telegram's version and our build number after it, such as 13.5.0.9. */
+    private static String version(String telegramVersion, int build) {
+        return telegramVersion + "." + build;
     }
 
     /** For Telegram's own "update the app" buttons. False when the caller should open the web page instead. */
@@ -70,16 +94,20 @@ public final class AppUpdater {
         return true;
     }
 
-    /** Looks for a newer build and offers it. Without force: silent when there is none, and at most every 6 hours. */
+    /**
+     * Looks for a newer build and marks it in the app. With force, answers in a dialog in any case; without it, the
+     * dialog comes only once for each new build.
+     */
     public static void check(Activity activity, boolean force, Browser.Progress progress) {
         final long now = System.currentTimeMillis();
-        if (busy || !force && Math.abs(now - prefs().getLong(KEY_LAST_CHECK, 0)) < CHECK_INTERVAL) {
+        if (busy || !force && checkedSinceStart && Math.abs(now - prefs().getLong(KEY_LAST_CHECK, 0)) < CHECK_INTERVAL) {
             if (progress != null) {
                 progress.end();
             }
             return;
         }
         busy = true;
+        checkedSinceStart = true;
         Utilities.globalQueue.postRunnable(() -> {
             Update update = null;
             boolean failed = false;
@@ -96,14 +124,24 @@ public final class AppUpdater {
                 if (progress != null) {
                     progress.end();
                 }
-                if (!error) {
-                    prefs().edit().putLong(KEY_LAST_CHECK, now).apply();
+                final boolean newer = found != null && found.build > BuildConfig.BUILD_NUMBER;
+                final boolean offered = newer && prefs().getInt(KEY_OFFERED_BUILD, 0) == found.build;
+                if (found != null) {
+                    prefs().edit()
+                        .putLong(KEY_LAST_CHECK, now)
+                        .putInt(KEY_FOUND_BUILD, found.build)
+                        .putString(KEY_FOUND_VERSION, version(found.version, found.build))
+                        .putInt(KEY_OFFERED_BUILD, newer && !activity.isFinishing() ? found.build : prefs().getInt(KEY_OFFERED_BUILD, 0))
+                        .apply();
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
                 }
                 if (activity.isFinishing()) {
                     return;
                 }
-                if (found != null && found.build > BuildConfig.BUILD_NUMBER) {
-                    offer(activity, found);
+                if (newer) {
+                    if (force || !offered) {
+                        offer(activity, found);
+                    }
                 } else {
                     if (!error) {
                         file().delete();
@@ -144,7 +182,7 @@ public final class AppUpdater {
     private static void offer(Activity activity, Update update) {
         new AlertDialog.Builder(activity)
             .setTitle(pick("New version", "نسخهٔ جدید"))
-            .setMessage(update.version + " (" + update.build + ")\n" + AndroidUtilities.formatFileSize(update.size))
+            .setMessage(version(update.version, update.build) + "\n" + AndroidUtilities.formatFileSize(update.size))
             .setPositiveButton(pick("Update", "آپدیت"), (dialog, which) -> download(activity, update))
             .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
             .show();

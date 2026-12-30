@@ -217,7 +217,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             .add(NotificationCenter.walletUpdate)
             .add(NotificationCenter.walletStakingUpdate)
             .add(NotificationCenter.newSuggestionsAvailable)
-            .add(NotificationCenter.appConfigUpdated);
+            .add(NotificationCenter.appConfigUpdated)
+            .addGlobal(NotificationCenter.appUpdateAvailable);
 
         if (arguments != null) {
             hasMainTabs = arguments.getBoolean("hasMainTabs", false);
@@ -525,7 +526,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             if (listView != null) {
                 listView.adapter.update(true);
             }
-        } else if (id == NotificationCenter.newSuggestionsAvailable || id == NotificationCenter.appConfigUpdated) {
+        } else if (id == NotificationCenter.newSuggestionsAvailable || id == NotificationCenter.appConfigUpdated || id == NotificationCenter.appUpdateAvailable) {
             if (listView != null) {
                 listView.adapter.update(true);
             }
@@ -811,15 +812,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        if (org.alireza.updates.AppUpdater.isEnabled()) {
+            items.add(SettingCell.Factory.of(1002, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg_retry, org.alireza.updates.AppUpdater.settingsTitle(), org.alireza.updates.AppUpdater.settingsInfo(), org.alireza.updates.AppUpdater.settingsValue()));
+        }
+        items.add(SettingCell.Factory.of(1001, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_customize, org.alireza.tools.TgToolsActivity.TITLE, org.alireza.tools.TgToolsActivity.settingsInfo()));
+        items.add(UItem.asShadow(null));
+
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
         items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
-        items.add(SettingCell.Factory.of(1001, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_download, org.alireza.downloads.DownloadManagerActivity.settingsTitle(), org.alireza.downloads.DownloadManagerActivity.settingsInfo()));
-        if (org.alireza.updates.AppUpdater.isEnabled()) {
-            items.add(SettingCell.Factory.of(1002, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg_retry, org.alireza.updates.AppUpdater.settingsTitle(), org.alireza.updates.AppUpdater.settingsInfo()));
-        }
         items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
         items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
@@ -950,7 +953,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 org.alireza.updates.AppUpdater.check(getParentActivity(), true, null);
                 break;
             case 1001:
-                presentSettingFragment(new org.alireza.downloads.DownloadManagerActivity());
+                presentSettingFragment(new org.alireza.tools.TgToolsActivity());
                 break;
             case 7:
                 presentSettingFragment(new FiltersSetupActivity());
