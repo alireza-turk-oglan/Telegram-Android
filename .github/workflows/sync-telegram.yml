@@ -1,0 +1,55 @@
+name: Sync with Telegram
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-telegram
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      UPSTREAM: https://github.com/TelegramMessenger/Telegram-Android.git
+    steps:
+      - name: Look for a new version
+        id: look
+        run: |
+          count="$(gh api "repos/$GH_REPO/compare/master...TelegramMessenger:master" -q .ahead_by)"
+          echo "New commits from Telegram: $count" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.look.outputs.count != '0'
+        with:
+          ref: master
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Merge
+        if: steps.look.outputs.count != '0'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM"
+          git fetch --no-tags --filter=blob:none upstream master
+          if ! git merge --no-edit upstream/master; then
+            echo "::error::The new Telegram version conflicts with this app's changes. Nothing was changed; a person has to merge it."
+            git diff --name-only --diff-filter=U | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          git push origin HEAD:master
+
+      - name: Start the build
+        # A push made with the workflow token does not start other workflows, so start it here.
+        if: steps.look.outputs.count != '0'
+        run: gh workflow run build-apk.yml --ref master

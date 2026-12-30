@@ -109,6 +109,11 @@ jobs:
             exit 1
           fi
           cp TMessagesProj_App/google-services.json TMessagesProj/google-services.json
+          # Key of the in-app updates. One-way from the signing key file, so it stays the same without another secret
+          # and says nothing about that file.
+          key="$(openssl dgst -sha256 -hmac telegram-app-update-v1 -r TMessagesProj/config/release.keystore | cut -c1-64)"
+          echo "::add-mask::$key"
+          echo "UPDATE_KEY=$key" >> "$GITHUB_ENV"
 
       - name: Build
         env:
@@ -118,6 +123,9 @@ jobs:
           ORG_GRADLE_PROJECT_TG_API_ID: ${{ secrets.TG_API_ID || secrets.API_ID }}
           ORG_GRADLE_PROJECT_TG_API_HASH: ${{ secrets.TG_API_HASH || secrets.API_HASH }}
           ORG_GRADLE_PROJECT_APP_ABIS: ${{ env.ABIS }}
+          ORG_GRADLE_PROJECT_BUILD_NUMBER: ${{ github.run_number }}
+          ORG_GRADLE_PROJECT_UPDATE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/app-update/update.json
+          ORG_GRADLE_PROJECT_UPDATE_KEY: ${{ env.UPDATE_KEY }}
         run: |
           (
             min_mem=999999; max_swap=0; min_disk=999999
@@ -193,6 +201,26 @@ jobs:
           } > "$RUNNER_TEMP/notes.md"
           gh release create "v$version-private.${{ github.run_number }}" "$apk" --target "$GITHUB_SHA" \
             --title "Telegram $version (${{ github.run_number }})" --notes-file "$RUNNER_TEMP/notes.md" --draft
+
+      - name: Publish the encrypted update for the app
+        # The app reads this without a GitHub token. The release is public, but only the app has the key.
+        if: github.ref == 'refs/heads/master' && (inputs.release || github.event_name == 'push')
+        run: |
+          version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties)"
+          file="update-${{ github.run_number }}.bin"
+          iv="$(openssl rand -hex 16)"
+          openssl enc -aes-256-ctr -K "$UPDATE_KEY" -iv "$iv" -in out/telegram.apk -out "out/$file"
+          jq -n --argjson build "${{ github.run_number }}" --arg version "$version" --arg file "$file" --arg iv "$iv" \
+            --arg sha256 "$(sha256sum out/telegram.apk | cut -d' ' -f1)" --argjson size "$(stat -c %s out/telegram.apk)" \
+            '{$build, $version, $file, $iv, $sha256, $size}' > out/update.json
+          gh release view app-update > /dev/null 2>&1 || gh release create app-update --prerelease --target "$GITHUB_SHA" \
+            --title "App update data (encrypted)" --notes "Read by the app itself. Not an APK."
+          # The description goes last, so that it never names a file that is not there yet.
+          gh release upload app-update "out/$file" --clobber
+          gh release upload app-update out/update.json --clobber
+          gh release view app-update --json assets -q '.assets[].name' | { grep '^update-.*\.bin$' || true; } | while read -r old; do
+            [ "$old" = "$file" ] || gh release delete-asset app-update "$old" --yes
+          done
 
       - name: Remove secrets from disk
         if: always()

@@ -171,6 +171,9 @@ android {
 
         buildConfigField "int", "TG_API_ID", TG_API_ID
         buildConfigField "String", "TG_API_HASH", "\"" + TG_API_HASH + "\""
+        buildConfigField "int", "BUILD_NUMBER", BUILD_NUMBER
+        buildConfigField "String", "UPDATE_URL", "\"" + UPDATE_URL + "\""
+        buildConfigField "String", "UPDATE_KEY", "\"" + UPDATE_KEY + "\""
 
         externalNativeBuild {
             cmake {
