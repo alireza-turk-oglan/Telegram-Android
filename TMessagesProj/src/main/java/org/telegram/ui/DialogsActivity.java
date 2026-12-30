@@ -3846,8 +3846,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     getNotificationsController().showNotifications();
                     checkUi_itemPasscodeVisibility();
                 } else if (id == 3) {
-                    showSearch(true, true, true);
-                    fragmentSearchFieldWatcher.toggleSearch(true);
+                    presentFragment(new org.alireza.downloads.DownloadManagerActivity());
                 } else if (id == 11) {
                     openAccountSelector(switchItem);
                 } else if (id == add_to_folder) {

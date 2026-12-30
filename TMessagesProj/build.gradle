@@ -164,6 +164,11 @@ android {
 
         multiDexEnabled true
 
+        // Compile C++ only for the CPU types that the app ships.
+        ndk {
+            abiFilters(*APP_ABIS.split(','))
+        }
+
         buildConfigField "int", "TG_API_ID", TG_API_ID
         buildConfigField "String", "TG_API_HASH", "\"" + TG_API_HASH + "\""
 
