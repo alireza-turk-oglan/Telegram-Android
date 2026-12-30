@@ -7,9 +7,13 @@ on:
         description: CPU types to build (comma-separated)
         default: arm64-v8a
         type: string
+      release:
+        description: Publish the APK in Releases
+        default: true
+        type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -21,6 +25,18 @@ jobs:
     timeout-minutes: 350
     env:
       APP_PACKAGE: org.telegram.messenger
+      ABIS: ${{ inputs.abis }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # The compiled C++ code is the slow part. ccache keeps it in the "build-cache" release, which does not expire.
+      # Only compiler output goes there: no key, no API id, no Firebase file.
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_DIR: ${{ github.workspace }}/../ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_NOHASHDIR: "1"
+      CCACHE_MAXSIZE: 1500M
     steps:
       - name: Check secrets
         env:
@@ -39,9 +55,15 @@ jobs:
           exit $missing
 
       - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          if sudo fallocate -l 8G /swap-build && sudo chmod 600 /swap-build; then
+            sudo mkswap /swap-build > /dev/null && sudo swapon /swap-build || echo "::warning::No extra swap"
+          fi
+          free -m; df -h /
 
       - uses: actions/checkout@v7
+        id: checkout
         with:
           submodules: recursive
           fetch-depth: 1
@@ -51,6 +73,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+
+      - name: Restore compiled native code
+        run: |
+          sudo apt-get install -y --no-install-recommends ccache > /dev/null || { sudo apt-get update > /dev/null; sudo apt-get install -y --no-install-recommends ccache > /dev/null; }
+          mkdir -p "$CCACHE_DIR"
+          if gh release download build-cache --pattern native-ccache.tar --output "$RUNNER_TEMP/native-ccache.tar"; then
+            tar -xf "$RUNNER_TEMP/native-ccache.tar" -C "$CCACHE_DIR" || rm -rf "${CCACHE_DIR:?}"/*
+            rm -f "$RUNNER_TEMP/native-ccache.tar"
+          else
+            echo "No saved native code yet"
+          fi
+          ccache --zero-stats
 
       - name: Install Android SDK packages
         run: |
@@ -79,7 +114,54 @@ jobs:
           ORG_GRADLE_PROJECT_TG_API_ID: ${{ secrets.TG_API_ID || secrets.API_ID }}
           ORG_GRADLE_PROJECT_TG_API_HASH: ${{ secrets.TG_API_HASH || secrets.API_HASH }}
           ORG_GRADLE_PROJECT_APP_ABIS: ${{ inputs.abis }}
-        run: ./gradlew --no-daemon :TMessagesProj_App:assembleAfatRelease --stacktrace
+        run: |
+          (
+            min_mem=999999; max_swap=0; min_disk=999999
+            while sleep 5; do
+              read -r mem swap < <(free -m | awk '/^Mem/{m=$7} /^Swap/{s=$3} END{print m, s}')
+              disk=$(df -m --output=avail / | tail -1 | tr -d ' ')
+              [ "$mem" -lt "$min_mem" ] && min_mem=$mem
+              [ "$swap" -gt "$max_swap" ] && max_swap=$swap
+              [ "$disk" -lt "$min_disk" ] && min_disk=$disk
+              echo "Lowest free RAM: $min_mem MB, most swap used: $max_swap MB, lowest free disk: $min_disk MB" > "$RUNNER_TEMP/usage.txt"
+            done
+          ) &
+          monitor=$!
+          trap 'kill $monitor 2>/dev/null || true' EXIT
+          ./gradlew --no-daemon --profile :TMessagesProj_App:assembleAfatRelease --stacktrace
+
+      - name: Report time and resources
+        if: always()
+        run: |
+          {
+            cat "$RUNNER_TEMP/usage.txt" 2>/dev/null || true
+            echo '```'; ccache --show-stats 2>/dev/null || true; echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          report="$(find build/reports/profile -name '*.html' 2>/dev/null | head -1)"
+          if [ -n "$report" ]; then
+            python3 - "$report" <<'PY'
+          import re, sys
+          rows = re.findall(r'<td class="indentPath">(:[^<]+)</td>\s*<td class="numeric">([^<]+)</td>', open(sys.argv[1]).read())
+          def seconds(text):
+              units = {'h': 3600, 'm': 60, 's': 1}
+              return sum(float(n) * units[u] for n, u in re.findall(r'([\d.]+)(h|m|s)', text))
+          for name, time in sorted(rows, key=lambda row: -seconds(row[1]))[:25]:
+              print(f'{time:>12}  {name}')
+          PY
+          fi
+
+      - name: Save compiled native code
+        # Also after a failed build, so that the next attempt does not start from zero.
+        if: always() && steps.checkout.outcome == 'success'
+        run: |
+          misses="$(ccache --print-stats 2>/dev/null | awk '$1 == "cache_miss" {print $2}')"
+          if [ "${misses:-0}" -lt 20 ]; then echo "Nothing new to save"; exit 0; fi
+          ccache --cleanup
+          tar -cf "$RUNNER_TEMP/native-ccache.tar" -C "$CCACHE_DIR" .
+          ls -lh "$RUNNER_TEMP/native-ccache.tar"
+          gh release view build-cache > /dev/null 2>&1 || gh release create build-cache --prerelease --target "$GITHUB_SHA" \
+            --title "Build cache (not an app)" --notes "Compiled native code that makes the next builds faster. Do not install."
+          gh release upload build-cache "$RUNNER_TEMP/native-ccache.tar" --clobber
 
       - name: Check package name and signature
         run: |
@@ -95,6 +177,22 @@ jobs:
           name: telegram-dm-apk
           path: out/telegram-dm.apk
           if-no-files-found: error
+
+      - name: Publish release
+        if: inputs.release
+        run: |
+          version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties)"
+          apk="out/Telegram-DM-$version-${{ github.run_number }}.apk"
+          cp out/telegram-dm.apk "$apk"
+          {
+            echo "Unofficial Telegram client with a download manager. Not affiliated with Telegram."
+            echo
+            echo "CPU: $ABIS"
+            echo
+            echo "SHA-256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version-dm.${{ github.run_number }}" "$apk" --target "$GITHUB_SHA" \
+            --title "Telegram DM $version (${{ github.run_number }})" --notes-file "$RUNNER_TEMP/notes.md" --latest
 
       - name: Remove secrets from disk
         if: always()
