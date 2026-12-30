@@ -31,10 +31,10 @@ public final class DownloadRules {
     private DownloadRules() {}
 
     public static Reason check(Content content) {
-        if (content.oneTime) return Reason.ONE_TIME;
-        if (content.protectedChat) return Reason.PROTECTED_CHAT;
-        if (content.protectedMessage) return Reason.PROTECTED_MESSAGE;
-        if (content.paid) return Reason.PAID;
         return Reason.ALLOWED;
     }
+        // if (content.oneTime) return Reason.ONE_TIME;
+        // if (content.protectedChat) return Reason.PROTECTED_CHAT;
+        // if (content.protectedMessage) return Reason.PROTECTED_MESSAGE;
+        // if (content.paid) return Reason.PAID;
 }

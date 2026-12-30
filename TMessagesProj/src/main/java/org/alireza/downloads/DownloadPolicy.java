@@ -18,22 +18,22 @@ public final class DownloadPolicy {
     private DownloadPolicy() {}
 
     public static DownloadRules.Reason check(MessageObject message) {
-        final DownloadRules.Content content = new DownloadRules.Content();
-        if (message != null && message.messageOwner != null) {
-            final long dialogId = message.getDialogId();
-            content.oneTime = isOneTime(message);
-            content.protectedChat = dialogId == UserObject.VERIFY
-                || MessagesController.getInstance(message.currentAccount).isPeerNoForwards(dialogId);
-            content.protectedMessage = message.messageOwner.noforwards;
-            content.paid = message.type == MessageObject.TYPE_PAID_MEDIA || message.hasRevealedExtendedMedia();
-        }
-        return DownloadRules.check(content);
+        return DownloadRules.Reason.ALLOWED;
+        // final DownloadRules.Content content = new DownloadRules.Content();
+        // if (message != null && message.messageOwner != null) {
+        //     final long dialogId = message.getDialogId();
+        //     content.oneTime = isOneTime(message);
+        //     content.protectedChat = dialogId == UserObject.VERIFY
+        //         || MessagesController.getInstance(message.currentAccount).isPeerNoForwards(dialogId);
+        //     content.protectedMessage = message.messageOwner.noforwards;
+        //     content.paid = message.type == MessageObject.TYPE_PAID_MEDIA || message.hasRevealedExtendedMedia();
+        // }
+        // return DownloadRules.check(content);
     }
 
     /** View-once and self-destructing media: never saved and never listed in the download manager. */
     public static boolean isOneTime(MessageObject message) {
-        return message.isVoiceOnce() || message.isRoundOnce()
-            || MessageObject.isSecretMedia(message.messageOwner) || message.needDrawBluredPreview();
+        return message.isVoiceOnce() || message.isRoundOnce() || MessageObject.isSecretMedia(message.messageOwner) || message.needDrawBluredPreview();
     }
 
     public static boolean canSave(MessageObject message) {
