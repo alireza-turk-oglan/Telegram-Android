@@ -1,8 +1,14 @@
 package org.alireza.updates;
 
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
@@ -19,6 +25,7 @@ import org.telegram.ui.LaunchActivity;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -40,6 +47,8 @@ public final class AppUpdater {
     private static final String KEY_FOUND_VERSION = "foundVersion";
     /** The last build whose dialog was shown without asking, so that each one interrupts only once. */
     private static final String KEY_OFFERED_BUILD = "offeredBuild";
+    private static final String APK_MIME = "application/vnd.android.package-archive";
+    private static final String KEY_SAVED_COPY = "savedCopy";
 
     private static final class Update {
         int build;
@@ -205,6 +214,7 @@ public final class AppUpdater {
         dialog.show();
         new Thread(() -> {
             boolean ready = false;
+            final boolean fresh = !isDownloaded(update, file());
             try {
                 ready = fetch(update, percent -> {
                     AndroidUtilities.runOnUIThread(() -> dialog.setProgress(percent));
@@ -228,12 +238,69 @@ public final class AppUpdater {
                 dialog.dismiss();
                 if (done) {
                     // Asks for the "install unknown apps" permission first when it is missing.
-                    AndroidUtilities.openForView(file(), "Telegram.apk", "application/vnd.android.package-archive", activity, null, false);
+                    AndroidUtilities.openForView(file(), "Telegram.apk", APK_MIME, activity, null, false);
                 } else {
                     message(activity, pick("The download failed. Try again.", "دانلود ناموفق بود. دوباره امتحان کن."));
                 }
             });
+            if (done && fresh) {
+                saveCopy(update);
+            }
         }, "app-update").start();
+    }
+
+    /**
+     * Leaves the update in the phone's Download/Telegram folder too, where the user can find it. Only the newest one
+     * is kept there. The installer uses file(), so it does not wait for this copy, nor does it need it.
+     */
+    private static void saveCopy(Update update) {
+        final String name = "Telegram-" + version(update.version, update.build) + ".apk";
+        final ContentResolver resolver = ApplicationLoader.applicationContext.getContentResolver();
+        final String previous = prefs().getString(KEY_SAVED_COPY, null);
+        try {
+            final String saved;
+            if (Build.VERSION.SDK_INT >= 29) {
+                final ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Telegram/");
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, APK_MIME);
+                final Uri uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+                if (uri == null) {
+                    return;
+                }
+                saved = uri.toString();
+                boolean copied = false;
+                try (InputStream in = new FileInputStream(file()); OutputStream out = resolver.openOutputStream(uri)) {
+                    copied = out != null && AndroidUtilities.copyFile(in, out);
+                } finally {
+                    if (!copied) {
+                        resolver.delete(uri, null, null);
+                    }
+                }
+                if (!copied) {
+                    return;
+                }
+            } else {
+                // Without the storage permission this fails, and the update still installs.
+                final File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Telegram");
+                folder.mkdirs();
+                final File copy = new File(folder, name);
+                if (!AndroidUtilities.copyFile(file(), copy)) {
+                    return;
+                }
+                saved = copy.getPath();
+            }
+            prefs().edit().putString(KEY_SAVED_COPY, saved).apply();
+            if (previous != null && !previous.equals(saved)) {
+                if (previous.startsWith("content:")) {
+                    resolver.delete(Uri.parse(previous), null, null);
+                } else {
+                    new File(previous).delete();
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     private interface Percent {
