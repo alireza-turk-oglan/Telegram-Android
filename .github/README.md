@@ -35,12 +35,6 @@
 
 بر پایهٔ کد متن‌باز تلگرام، با همان مجوز [GPL v2](../LICENSE).
 
-https://github.com/TelegramMessenger/Telegram-Android
-
-</div>
-
----
-
 ## English
 
 An **unofficial** personal build of Telegram for Android. It is not made, endorsed or supported by Telegram; the official app is at https://telegram.org/android.
