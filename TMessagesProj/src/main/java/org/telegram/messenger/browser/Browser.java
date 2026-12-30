@@ -160,6 +160,9 @@ public class Browser {
         if (url == null) {
             return;
         }
+        if (url.equals(org.telegram.messenger.BuildVars.PLAYSTORE_APP_URL) && org.alireza.updates.AppUpdater.checkNow()) {
+            return;
+        }
         openUrl(context, Uri.parse(url), true);
     }
 

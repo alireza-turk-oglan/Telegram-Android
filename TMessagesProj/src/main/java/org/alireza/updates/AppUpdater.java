@@ -14,6 +14,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.LaunchActivity;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -57,6 +58,16 @@ public final class AppUpdater {
 
     public static CharSequence settingsInfo() {
         return pick("Build ", "بیلد ") + BuildConfig.BUILD_NUMBER;
+    }
+
+    /** For Telegram's own "update the app" buttons. False when the caller should open the web page instead. */
+    public static boolean checkNow() {
+        final LaunchActivity activity = LaunchActivity.instance;
+        if (!isEnabled() || activity == null) {
+            return false;
+        }
+        check(activity, true, null);
+        return true;
     }
 
     /** Looks for a newer build and offers it. Without force: silent when there is none, and at most every 6 hours. */

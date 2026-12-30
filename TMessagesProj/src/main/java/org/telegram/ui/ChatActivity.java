@@ -3954,6 +3954,10 @@ public class ChatActivity extends BaseFragment implements
                     } else {
                         hideTagSelector();
                     }
+                } else if (id == org.alireza.downloads.DownloadMenu.ACTION_DOWNLOAD) {
+                    final ArrayList<MessageObject> messages = org.alireza.downloads.DownloadMenu.messages(selectedMessagesIds);
+                    clearSelectionMode();
+                    org.alireza.downloads.DownloadMenu.start(messages);
                 } else if (id == save_to) {
                     ArrayList<MessageObject> messageObjects = new ArrayList<>();
                     for (int a = 1; a >= 0; a--) {
@@ -11080,6 +11084,7 @@ public class ChatActivity extends BaseFragment implements
 
         if (currentEncryptedChat == null) {
             final boolean isSavedMessages = getDialogId() == getUserConfig().getClientUserId() && (chatMode == 0 || chatMode == MODE_SAVED);
+            actionModeViews.add(actionMode.addItemWithWidth(org.alireza.downloads.DownloadMenu.ACTION_DOWNLOAD, R.drawable.msg_download, dp(48), org.alireza.downloads.DownloadMenu.title()));
             actionModeViews.add(actionMode.addItemWithWidth(save_to, R.drawable.msg_download, dp(48), LocaleController.getString(R.string.SaveToMusic)));
             actionModeViews.add(actionMode.addItemWithWidth(edit, R.drawable.msg_edit, dp(48), LocaleController.getString(R.string.Edit)));
             if (isSavedMessages) {
@@ -20836,6 +20841,8 @@ public class ChatActivity extends BaseFragment implements
                     saveItem.setVisibility(((canSaveMusicCount > 0 && canSaveDocumentsCount == 0) || (canSaveMusicCount == 0 && canSaveDocumentsCount > 0)) && cantSaveMessagesCount == 0 ? View.VISIBLE : View.GONE);
                     saveItem.setContentDescription(canSaveMusicCount > 0 ? LocaleController.getString(R.string.SaveToMusic) : LocaleController.getString(R.string.SaveToDownloads));
                 }
+
+                org.alireza.downloads.DownloadMenu.updateButton(actionBar.createActionMode().getItem(org.alireza.downloads.DownloadMenu.ACTION_DOWNLOAD), saveItem, selectedMessagesIds);
 
                 int copyVisible = View.GONE, starVisible = View.GONE, newCopyVisible = View.GONE, newStarVisible = View.GONE;
                 if (copyItem != null) {
@@ -35396,6 +35403,7 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         boolean preserveDim = false;
+        org.alireza.downloads.DownloadMenu.onOption(option, selectedObject, selectedObjectGroup);
         switch (option) {
             case OPTION_RETRY: {
                 final MessageObject object = selectedObject;
@@ -48377,6 +48385,8 @@ public class ChatActivity extends BaseFragment implements
             options.add(sendMoneyIndex, OPTION_SEND_MONEY);
             icons.add(sendMoneyIndex, R.drawable.ic_gram);
         }
+
+        org.alireza.downloads.DownloadMenu.addOption(selectedObject, selectedObjectGroup, icons, items, options);
 
         if (showWelcomeMessageRevertOption(primaryMessage)) {
             items.add(getString(R.string.WelcomeMessageRevert));
