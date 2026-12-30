@@ -1532,6 +1532,7 @@ public class DownloadController extends BaseController implements NotificationCe
                     recentDownloadingFiles.add(0, parentObject);
                     putToUnviewedDownloads(parentObject);
                 }
+                org.alireza.downloads.DownloadExporter.onFinished(parentObject);
                 getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
                     try {

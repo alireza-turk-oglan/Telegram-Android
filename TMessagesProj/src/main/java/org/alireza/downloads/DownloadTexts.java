@@ -37,6 +37,24 @@ final class DownloadTexts {
     static String file() { return pick("File", "فایل"); }
     static String left(String time) { return pick(time + " left", time + " مانده"); }
 
+    static String tabAll() { return pick("All", "همه"); }
+    static String tabDownloaded() { return pick("Downloaded", "دانلودشده"); }
+    static String tabQueue() { return pick("Queue", "صف"); }
+    static String typeFilter(String value) { return pick("Type: ", "نوع: ") + value; }
+    static String chatFilter(String value) { return pick("Chat: ", "چت: ") + value; }
+    static String type(FileType type) {
+        switch (type) {
+            case VIDEO: return pick("Videos", "فیلم");
+            case IMAGE: return pick("Images", "عکس");
+            case MUSIC: return pick("Music", "موزیک");
+            case FILE: return pick("Files", "فایل");
+            default: return tabAll();
+        }
+    }
+    static String nothingHere() { return pick("Nothing matches this tab and filter.", "در این تب و فیلتر چیزی نیست."); }
+    static String openFolder() { return pick("Open folder", "باز کردن پوشه"); }
+    static String notInFolder() { return pick("The file could not be copied to Download/Telegram.", "فایل در پوشهٔ تلگرامِ دانلودها کپی نشد."); }
+
     static String reason(DownloadRules.Reason reason) {
         switch (reason) {
             case ONE_TIME: return pick("One-time media can't be saved.", "محتوای یک‌بارمصرف قابل ذخیره نیست.");
