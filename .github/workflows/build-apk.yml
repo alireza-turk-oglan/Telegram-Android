@@ -217,8 +217,8 @@ jobs:
           } > "$RUNNER_TEMP/notes.md"
           # No --target: GitHub refuses a commit whose workflow files differ from master's, which happens when one of
           # them changes while this build runs.
-          gh release create "v$version-private.${{ github.run_number }}" "$apk" \
-            --title "Telegram $FULL_VERSION" --notes-file "$RUNNER_TEMP/notes.md" --draft
+          gh release create "v$version.${{ github.run_number }}" "$apk" \
+            --title "Telegram $FULL_VERSION" --notes-file "$RUNNER_TEMP/notes.md"
 
       - name: Publish the encrypted update for the app
         # The app reads this without a GitHub token. The release is public, but only the app has the key.
