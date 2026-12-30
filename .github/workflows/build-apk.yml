@@ -8,7 +8,7 @@ on:
         default: arm64-v8a
         type: string
       release:
-        description: Publish the APK in Releases
+        description: Save the APK as a draft release that only you can see
         default: true
         type: boolean
 
@@ -170,29 +170,25 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify --print-certs "$apk"
           test "$("$tools/aapt2" dump packagename "$apk")" = "$APP_PACKAGE"
-          mkdir -p out && cp "$apk" out/telegram-dm.apk
+          mkdir -p out && cp "$apk" out/telegram.apk
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: telegram-dm-apk
-          path: out/telegram-dm.apk
-          if-no-files-found: error
-
-      - name: Publish release
+      # A draft is visible only to people with write access. Artifacts of a public repository are open to
+      # every signed-in GitHub user, so the APK is not uploaded as one.
+      - name: Save the APK as a private draft release
         if: inputs.release
         run: |
           version="$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties)"
-          apk="out/Telegram-DM-$version-${{ github.run_number }}.apk"
-          cp out/telegram-dm.apk "$apk"
+          apk="out/Telegram-$version-${{ github.run_number }}.apk"
+          cp out/telegram.apk "$apk"
           {
-            echo "Unofficial Telegram client with a download manager. Not affiliated with Telegram."
+            echo "Private build with a download manager. Not for distribution."
             echo
             echo "CPU: $ABIS"
             echo
             echo "SHA-256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
           } > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version-dm.${{ github.run_number }}" "$apk" --target "$GITHUB_SHA" \
-            --title "Telegram DM $version (${{ github.run_number }})" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          gh release create "v$version-private.${{ github.run_number }}" "$apk" --target "$GITHUB_SHA" \
+            --title "Telegram $version (${{ github.run_number }})" --notes-file "$RUNNER_TEMP/notes.md" --draft
 
       - name: Remove secrets from disk
         if: always()
