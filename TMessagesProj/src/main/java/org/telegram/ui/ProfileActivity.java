@@ -677,7 +677,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int channelInfoRow;
     private int usernameRow;
     private int peerIdRow;
-    private int contactStateRow;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -11292,7 +11291,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelInfoRow = -1;
         usernameRow = -1;
         peerIdRow = -1;
-        contactStateRow = -1;
         settingsTimerRow = -1;
         settingsKeyRow = -1;
         notificationsDividerRow = -1;
@@ -11489,11 +11487,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (user != null && username != null) {
                     usernameRow = rowCount++;
                 }
-                if (user != null) {
+                if (user != null && org.alireza.tools.ToolSettings.NUMERIC_ID.isOn()) {
                     peerIdRow = rowCount++;
-                }
-                if (org.alireza.tools.PeerInfo.hasContactState(user)) {
-                    contactStateRow = rowCount++;
                 }
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
@@ -11647,7 +11642,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 sharedMediaRow = rowCount++;
             }
         } else if (chatId != 0) {
-            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLGen_ChannelLocation_channelLocation) || currentChat != null) {
+            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLGen_ChannelLocation_channelLocation) || ChatObject.isPublic(currentChat) || currentChat != null && org.alireza.tools.ToolSettings.NUMERIC_ID.isOn()) {
                 if (emptyRow < 0 && emptyRow2 < 0) {
                     if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
                         emptyRow2 = rowCount++;
@@ -11670,7 +11665,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (ChatObject.isPublic(currentChat)) {
                     usernameRow = rowCount++;
                 }
-                if (currentChat != null) {
+                if (currentChat != null && org.alireza.tools.ToolSettings.NUMERIC_ID.isOn()) {
                     peerIdRow = rowCount++;
                 }
             }
@@ -14203,11 +14198,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         detailCell.setTextAndValue(text, alsoUsernamesString(username, usernames, value), infoEndRowEmpty == -1 && (isTopic || bizHoursRow != -1 || bizLocationRow != -1) && birthdayRow < 0);
                     } else if (position == peerIdRow) {
-                        // The mark keeps the minus on the left in right-to-left languages; the copied id is without it.
-                        detailCell.setTextAndValue("\u200E" + org.alireza.tools.PeerInfo.botApiId(userId, currentChat), org.alireza.tools.PeerInfo.idLabel(), false);
-                    } else if (position == contactStateRow) {
-                        final TLGen_User user = getMessagesController().getUser(userId);
-                        detailCell.setTextAndValue(org.alireza.tools.PeerInfo.contactState(user), org.alireza.tools.PeerInfo.contactStateLabel(user), false);
+                        detailCell.setTextAndValue(org.alireza.tools.PeerInfo.idText(userId, currentChat, dontApplyPeerColor(getThemedColor(Theme.key_windowBackgroundWhiteLinkText), false)), org.alireza.tools.PeerInfo.idLabel(), false);
                     } else if (position == locationRow) {
                         if (chatInfo != null && chatInfo.location instanceof TLGen_ChannelLocation_channelLocation) {
                             TLGen_ChannelLocation_channelLocation location = (TLGen_ChannelLocation_channelLocation) chatInfo.location;
@@ -14273,6 +14264,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         qrRowIconDrawable = drawable;
                         detailCell.setImage(drawable, LocaleController.getString(R.string.GetQRCode));
                         detailCell.setImageClickListener(ProfileActivity.this::onTextDetailCellImageClicked);
+                    } else if (userId != 0 && position == (phoneRow != -1 ? phoneRow : peerIdRow) && org.alireza.tools.PeerInfo.isMutual(getMessagesController().getUser(userId))) {
+                        detailCell.setImage(org.alireza.tools.PeerInfo.mutualSign(detailCell.getContext(), dontApplyPeerColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueIcon), false)), org.alireza.tools.PeerInfo.mutualText());
+                        detailCell.setImageClickListener(v -> BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.contact_check, org.alireza.tools.PeerInfo.mutualText()).show());
                     } else {
                         detailCell.setImage(null);
                         detailCell.setImageClickListener(null);
@@ -15001,7 +14995,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == peerIdRow || position == contactStateRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == peerIdRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -16382,7 +16376,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, channelInfoRow, sparseIntArray);
             put(++pointer, usernameRow, sparseIntArray);
             put(++pointer, peerIdRow, sparseIntArray);
-            put(++pointer, contactStateRow, sparseIntArray);
             put(++pointer, notificationsDividerRow, sparseIntArray);
             put(++pointer, reportDividerRow, sparseIntArray);
             put(++pointer, notificationsRow, sparseIntArray);
