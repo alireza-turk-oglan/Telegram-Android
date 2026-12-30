@@ -164,6 +164,9 @@ android {
 
         multiDexEnabled true
 
+        buildConfigField "int", "TG_API_ID", TG_API_ID
+        buildConfigField "String", "TG_API_HASH", "\"" + TG_API_HASH + "\""
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'
