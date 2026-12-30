@@ -211,9 +211,13 @@ jobs:
             echo
             echo "CPU: $ABIS"
             echo
+            echo "Commit: $GITHUB_SHA"
+            echo
             echo "SHA-256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
           } > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version-private.${{ github.run_number }}" "$apk" --target "$GITHUB_SHA" \
+          # No --target: GitHub refuses a commit whose workflow files differ from master's, which happens when one of
+          # them changes while this build runs.
+          gh release create "v$version-private.${{ github.run_number }}" "$apk" \
             --title "Telegram $FULL_VERSION" --notes-file "$RUNNER_TEMP/notes.md" --draft
 
       - name: Publish the encrypted update for the app
