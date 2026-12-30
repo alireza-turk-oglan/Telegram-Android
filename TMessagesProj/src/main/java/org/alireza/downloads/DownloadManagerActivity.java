@@ -40,6 +40,7 @@ import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
 import org.telegram.ui.Components.UniversalRecyclerView;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -358,14 +359,15 @@ public class DownloadManagerActivity extends UniversalFragment implements Notifi
             final int start = rtl ? Gravity.RIGHT : Gravity.LEFT;
             final int end = rtl ? Gravity.LEFT : Gravity.RIGHT;
 
-            thumbView = new BackupImageView(context);
-            thumbView.setRoundRadius(AndroidUtilities.dp(6));
-            addView(thumbView, LayoutHelper.createFrame(THUMB_DP, THUMB_DP, start | Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
-
             fileIcon = icon(context, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
             fileIcon.setImageResource(R.drawable.downloads_file);
             fileIcon.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(THUMB_DP), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider)));
             addView(fileIcon, LayoutHelper.createFrame(THUMB_DP, THUMB_DP, start | Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
+
+            // Above the icon, which stays visible until a picture is found.
+            thumbView = new BackupImageView(context);
+            thumbView.setRoundRadius(AndroidUtilities.dp(6));
+            addView(thumbView, LayoutHelper.createFrame(THUMB_DP, THUMB_DP, start | Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
 
             final int textLeft = rtl ? 100 : 70;
             final int textRight = rtl ? 70 : 100;
@@ -442,17 +444,30 @@ public class DownloadManagerActivity extends UniversalFragment implements Notifi
             refresh(false);
         }
 
+        /** The picture that came with the file, or else one made from the file itself; the icon when there is none. */
         private void setThumb() {
             final TLRPC.Document document = message.getDocument();
             final TLRPC.PhotoSize thumb = FileLoader.getClosestPhotoSizeWithSize(document.thumbs, 320);
             final boolean hasThumb = thumb != null && !(thumb instanceof TLRPC.TL_photoSizeEmpty);
-            thumbView.setVisibility(hasThumb ? VISIBLE : GONE);
+            final ImageLocation location = hasThumb ? ImageLocation.getForDocument(thumb, document) : ImageLocation.getForPath(ownPicture());
             fileIcon.setVisibility(hasThumb ? GONE : VISIBLE);
-            if (hasThumb) {
-                thumbView.setImage(ImageLocation.getForDocument(thumb, document), "42_42", null, null, message.strippedThumb, null, null, 1, message);
+            if (location != null) {
+                thumbView.setImage(location, "42_42", null, null, message.strippedThumb, null, null, 1, message);
             } else {
-                thumbView.setImageDrawable(null);
+                thumbView.setImageDrawable(message.strippedThumb);
             }
+        }
+
+        private String ownPicture() {
+            final FileType type = FileType.of(message);
+            if (type == FileType.MUSIC) {
+                return message.getArtworkUrl(true);
+            }
+            if (!finished || type == FileType.FILE) {
+                return null;
+            }
+            final File file = DownloadExporter.fileOf(message);
+            return file == null ? null : type == FileType.VIDEO ? "vthumb://0:" + file.getPath() : file.getPath();
         }
 
         void refresh(boolean animated) {

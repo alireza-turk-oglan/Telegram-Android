@@ -72,18 +72,24 @@ public final class DownloadExporter {
         return DownloadRules.Reason.ALLOWED;
     }
 
+    /** The app's own copy of the file; null when it is not on the phone. */
+    static File fileOf(MessageObject message) {
+        final String attached = message.messageOwner.attachPath;
+        File file = TextUtils.isEmpty(attached) ? null : new File(attached);
+        if (file == null || !file.exists()) {
+            file = FileLoader.getInstance(message.currentAccount).getPathToMessage(message.messageOwner);
+        }
+        return file != null && file.exists() ? file : null;
+    }
+
     private static boolean copy(MessageObject message) {
         final String key = Long.toString(message.getDocument().id);
         if (exists(prefs().getString(key, null))) {
             return true;
         }
         try {
-            final String attached = message.messageOwner.attachPath;
-            File source = TextUtils.isEmpty(attached) ? null : new File(attached);
-            if (source == null || !source.exists()) {
-                source = FileLoader.getInstance(message.currentAccount).getPathToMessage(message.messageOwner);
-            }
-            if (source == null || !source.exists()) {
+            final File source = fileOf(message);
+            if (source == null) {
                 return false;
             }
             String name = message.getDocumentName();
