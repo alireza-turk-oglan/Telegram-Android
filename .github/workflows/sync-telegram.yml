@@ -19,6 +19,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      # Paused: a new Telegram version is still merged, but no build is started, since a build is published at once.
+      # Set to 'true' to build and publish it automatically again.
+      AUTO_PUBLISH: 'false'
       UPSTREAM: https://github.com/TelegramMessenger/Telegram-Android.git
     steps:
       - name: Look for a new version
@@ -51,5 +54,5 @@ jobs:
 
       - name: Start the build
         # A push made with the workflow token does not start other workflows, so start it here.
-        if: steps.look.outputs.count != '0'
+        if: steps.look.outputs.count != '0' && env.AUTO_PUBLISH == 'true'
         run: gh workflow run build-apk.yml --ref master
