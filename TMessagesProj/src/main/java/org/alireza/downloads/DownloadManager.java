@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 
+import org.alireza.tools.ContentAccess;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DownloadController;
@@ -132,7 +133,8 @@ public final class DownloadManager implements NotificationCenter.NotificationCen
     private static List<MessageObject> visible(List<MessageObject> source) {
         final ArrayList<MessageObject> result = new ArrayList<>(source.size());
         for (MessageObject message : source) {
-            if (message != null && message.getDocument() != null && !message.isVoice() && !message.isRoundVideo()) {
+            if (message != null && message.getDocument() != null && !message.isVoice() && !message.isRoundVideo()
+                && !ContentAccess.isOneTime(message)) {
                 result.add(message);
             }
         }
@@ -156,6 +158,9 @@ public final class DownloadManager implements NotificationCenter.NotificationCen
     }
 
     void resume(MessageObject message) {
+        if (ContentAccess.isOneTime(message)) {
+            return;
+        }
         message.putInDownloadsStore = true;
         loader().loadFile(message.getDocument(), message, FileLoader.PRIORITY_LOW, 0);
         controller().updateFilesLoadingPriority();

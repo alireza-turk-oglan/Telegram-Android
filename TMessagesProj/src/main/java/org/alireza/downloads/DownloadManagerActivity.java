@@ -14,6 +14,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import org.alireza.tools.ContentAccess;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.DialogObject;
@@ -45,7 +46,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-/** The download manager screen. Lists and actions live in {@link DownloadManager}, permissions in {@link DownloadPolicy}. */
+/** The download manager screen. Lists and actions live in {@link DownloadManager}, permissions in {@link ContentAccess}. */
 public class DownloadManagerActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
 
     private static final long REFRESH_MS = 1000;
@@ -276,7 +277,7 @@ public class DownloadManagerActivity extends UniversalFragment implements Notifi
         final MessageObject message = cell.message;
         final boolean finished = cell.finished;
         final boolean loading = manager.isLoading(message);
-        final boolean canSave = DownloadPolicy.canSave(message);
+        final boolean canSave = ContentAccess.isAllowed(message);
         ItemOptions.makeOptions(this, cell)
             .addIf(!finished && loading, R.drawable.msg_cancel, DownloadTexts.pause(), () -> manager.pause(message))
             .addIf(!finished && !loading, R.drawable.msg_download, DownloadTexts.resume(), () -> manager.resume(message))
@@ -290,7 +291,7 @@ public class DownloadManagerActivity extends UniversalFragment implements Notifi
 
     /** Opening hands the file to another app, so it follows the same rule as saving. */
     private void open(MessageObject message) {
-        if (DownloadPolicy.guard(message) && getParentActivity() != null) {
+        if (ContentAccess.guard(message) && getParentActivity() != null) {
             AndroidUtilities.openDocument(message, getParentActivity(), this);
         }
     }
@@ -319,7 +320,7 @@ public class DownloadManagerActivity extends UniversalFragment implements Notifi
     }
 
     private void save(MessageObject message) {
-        if (!DownloadPolicy.guard(message) || getParentActivity() == null || needsPermission()) {
+        if (!ContentAccess.guard(message) || getParentActivity() == null || needsPermission()) {
             return;
         }
         final ArrayList<MessageObject> messages = new ArrayList<>();

@@ -852,7 +852,7 @@ public class FileLoader extends BaseController {
             loadOperationPathsUI.put(fileName, new LoadOperationUIObject());
         }
 
-        if (document != null && parentObject instanceof MessageObject && ((MessageObject) parentObject).putInDownloadsStore && !((MessageObject) parentObject).isAnyKindOfSticker() && !org.alireza.downloads.DownloadPolicy.isOneTime((MessageObject) parentObject)) {
+        if (document != null && parentObject instanceof MessageObject && ((MessageObject) parentObject).putInDownloadsStore && !((MessageObject) parentObject).isAnyKindOfSticker() && !org.alireza.tools.ContentAccess.isOneTime((MessageObject) parentObject)) {
             getDownloadController().startDownloadFile(document, (MessageObject) parentObject);
         }
 

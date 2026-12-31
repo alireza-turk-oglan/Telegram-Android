@@ -4998,7 +4998,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     closePhoto(true, false);
                 } else if (id == gallery_menu_save) {
-                    if (!org.alireza.downloads.DownloadPolicy.guard(currentMessageObject)) {
+                    if (!org.alireza.tools.ContentAccess.guard(currentMessageObject)) {
                         return;
                     }
                     if (pageBlocksAdapter != null && !allowShare) {
@@ -5972,7 +5972,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         chooseDownloadQualityLayout = new ChooseDownloadQualityLayout(activityContext, menuItem.getPopupLayout().getSwipeBack(), (messageObject, quality) -> {
             if (quality == null) return;
             TLRPC.Document document = quality.getDownloadDocument();
-            if (document == null || !org.alireza.downloads.DownloadPolicy.guard(messageObject)) return;
+            if (document == null || !org.alireza.tools.ContentAccess.guard(messageObject)) return;
             File f = FileLoader.getInstance(currentAccount).getPathToAttach(document, null, false, true);
             if (f == null || !f.exists()) {
                 f = FileLoader.getInstance(currentAccount).getPathToAttach(document, null, true, true);

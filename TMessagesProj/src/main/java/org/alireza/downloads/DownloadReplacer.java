@@ -2,6 +2,7 @@ package org.alireza.downloads;
 
 import android.util.SparseArray;
 
+import org.alireza.tools.ContentAccess;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.ui.Components.Bulletin;
@@ -50,7 +51,7 @@ public final class DownloadReplacer implements NotificationCenter.NotificationCe
 
     private static boolean isNewFile(MessageObject old, MessageObject edited) {
         return edited.getDocument() != null && edited.getDocument().id != old.getDocument().id
-            && !edited.isVoice() && !edited.isRoundVideo() && !edited.isAnyKindOfSticker() && DownloadPolicy.canSave(edited);
+            && !edited.isVoice() && !edited.isRoundVideo() && !edited.isAnyKindOfSticker() && ContentAccess.isAllowed(edited);
     }
 
     private void replace(MessageObject old, MessageObject edited) {

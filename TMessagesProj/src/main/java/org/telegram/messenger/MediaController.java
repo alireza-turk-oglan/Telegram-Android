@@ -5585,7 +5585,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         if (messageObjects == null || messageObjects.isEmpty()) {
             return;
         }
-        messageObjects = org.alireza.downloads.DownloadPolicy.filter(messageObjects);
+        messageObjects = org.alireza.tools.ContentAccess.filter(messageObjects);
         if (messageObjects.isEmpty()) {
             return;
         }

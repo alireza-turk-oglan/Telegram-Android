@@ -14,13 +14,13 @@ import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.text.TextUtils;
 
+import org.alireza.tools.ContentAccess;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
-import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.Utilities;
 
 import java.io.File;
@@ -32,8 +32,7 @@ import java.io.OutputStream;
  * Copies finished downloads to the phone's Download/Telegram folder, once per file and under their real names. The
  * app keeps its own copy, which the chat uses.
  *
- * This runs without the user asking for each file, so it reads the sender's restrictions itself and always leaves
- * out one-time, protected and paid content.
+ * {@link ContentAccess} decides what may be copied.
  */
 public final class DownloadExporter {
 
@@ -49,10 +48,10 @@ public final class DownloadExporter {
 
     /** Gives null when the file is in the folder, or else the reason why not. Main thread, also for the answer. */
     static void export(MessageObject message, Utilities.Callback<String> done) {
-        final DownloadRules.Reason reason = restriction(message);
-        if (reason != DownloadRules.Reason.ALLOWED) {
+        final ContentAccess.Reason reason = ContentAccess.check(message);
+        if (reason != ContentAccess.Reason.ALLOWED) {
             if (done != null) {
-                done.run(DownloadTexts.reason(reason));
+                done.run(ContentAccess.text(reason));
             }
             return;
         }
@@ -62,14 +61,6 @@ public final class DownloadExporter {
                 AndroidUtilities.runOnUIThread(() -> done.run(copied ? null : DownloadTexts.notInFolder()));
             }
         });
-    }
-
-    private static DownloadRules.Reason restriction(MessageObject message) {
-        return DownloadRules.Reason.ALLOWED;
-        // if (DownloadPolicy.isOneTime(message)) return DownloadRules.Reason.ONE_TIME;
-        // if (MessagesController.getInstance(message.currentAccount).isPeerNoForwards(message.getDialogId())) return DownloadRules.Reason.PROTECTED_CHAT;
-        // if (message.messageOwner.noforwards) return DownloadRules.Reason.PROTECTED_MESSAGE;
-        // if (message.type == MessageObject.TYPE_PAID_MEDIA || message.hasRevealedExtendedMedia()) return DownloadRules.Reason.PAID;
     }
 
     /** The app's own copy of the file; null when it is not on the phone. */
@@ -128,31 +119,6 @@ public final class DownloadExporter {
         if (n.endsWith(".ogg") || n.endsWith(".opus")) return "audio/ogg";
         return "application/octet-stream";
     }
-
-    // private static boolean copy(MessageObject message) {
-    //     final String key = Long.toString(message.getDocument().id);
-    //     if (exists(prefs().getString(key, null))) {
-    //         return true;
-    //     }
-    //     try {
-    //         final File source = fileOf(message);
-    //         if (source == null) {
-    //             return false;
-    //         }
-    //         String name = message.getDocumentName();
-    //         name = TextUtils.isEmpty(name) ? source.getName() : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_");
-    //         final String saved = Build.VERSION.SDK_INT >= 29 ? toMediaStore(source, name, message.getMimeType()) : toFolder(source, name);
-    //         if (saved == null) {
-    //             return false;
-    //         }
-    //         prefs().edit().putString(key, saved).apply();
-    //         return true;
-    //     } catch (Exception e) {
-    //         // Also the case without the storage permission on Android 9 and older.
-    //         FileLog.e(e);
-    //         return false;
-    //     }
-    // }
 
     private static String toMediaStore(File source, String name, String mime) throws Exception {
         final ContentResolver resolver = resolver();

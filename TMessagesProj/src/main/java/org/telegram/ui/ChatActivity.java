@@ -35336,7 +35336,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void saveMessageToGallery(MessageObject messageObject) {
-        if (!org.alireza.downloads.DownloadPolicy.guard(messageObject)) {
+        if (!org.alireza.tools.ContentAccess.guard(messageObject)) {
             return;
         }
         String path = messageObject.messageOwner.attachPath;
@@ -35640,7 +35640,7 @@ public class ChatActivity extends BaseFragment implements
                 break;
             }
             case OPTION_SAVE_TO_GALLERY2: {
-                if (!org.alireza.downloads.DownloadPolicy.guard(selectedObject)) {
+                if (!org.alireza.tools.ContentAccess.guard(selectedObject)) {
                     break;
                 }
                 String path = selectedObject.messageOwner.attachPath;
@@ -35747,7 +35747,7 @@ public class ChatActivity extends BaseFragment implements
                 break;
             }
             case OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC: {
-                if (!org.alireza.downloads.DownloadPolicy.guard(selectedObject)) {
+                if (!org.alireza.tools.ContentAccess.guard(selectedObject)) {
                     break;
                 }
                 if (Build.VERSION.SDK_INT >= 23 && (Build.VERSION.SDK_INT <= 28 || BuildVars.NO_SCOPED_STORAGE) && getParentActivity().checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {

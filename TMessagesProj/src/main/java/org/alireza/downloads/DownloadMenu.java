@@ -3,6 +3,7 @@ package org.alireza.downloads;
 import android.util.SparseArray;
 import android.view.View;
 
+import org.alireza.tools.ContentAccess;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -17,7 +18,7 @@ import java.util.List;
 
 /**
  * "Download" in the message menu and in the bar of selected messages, for every kind of media that
- * {@link DownloadPolicy} allows. Files, videos and music that are not here yet go to the download manager's queue;
+ * {@link ContentAccess} allows. Files, videos and music that are not here yet go to the download manager's queue;
  * everything else is saved to the phone at once by {@link MediaSaver}.
  */
 public final class DownloadMenu {
@@ -163,7 +164,7 @@ public final class DownloadMenu {
 
     private static boolean isAllowed(MessageObject message) {
         return message != null && message.getId() > 0
-            && (MediaSaver.isPhoto(message) || hasFile(message)) && DownloadPolicy.canSave(message);
+            && (MediaSaver.isPhoto(message) || hasFile(message)) && ContentAccess.isAllowed(message);
     }
 
     /** False for a text that is only an animated emoji, although Telegram gives it a document. */

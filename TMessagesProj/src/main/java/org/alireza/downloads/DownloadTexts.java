@@ -54,14 +54,4 @@ final class DownloadTexts {
     static String nothingHere() { return pick("Nothing matches this tab and filter.", "در این تب و فیلتر چیزی نیست."); }
     static String openFolder() { return pick("Open folder", "باز کردن پوشه"); }
     static String notInFolder() { return pick("The file could not be copied to Download/Telegram.", "فایل در پوشهٔ تلگرامِ دانلودها کپی نشد."); }
-
-    static String reason(DownloadRules.Reason reason) {
-        switch (reason) {
-            case ONE_TIME: return pick("One-time media can't be saved.", "محتوای یک‌بارمصرف قابل ذخیره نیست.");
-            case PROTECTED_CHAT: return pick("Saving is restricted in this chat.", "ذخیرهٔ محتوا در این چت بسته است.");
-            case PROTECTED_MESSAGE: return pick("This message can't be saved.", "این پیام قابل ذخیره نیست.");
-            case PAID: return pick("Paid media can't be saved.", "محتوای پولی قابل ذخیره نیست.");
-            default: return "";
-        }
-    }
 }

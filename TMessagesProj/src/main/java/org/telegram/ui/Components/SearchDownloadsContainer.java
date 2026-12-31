@@ -147,7 +147,7 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
                     }
                     boolean openInPhotoViewer = message.canPreviewDocument();
                     if (!openInPhotoViewer) {
-                        openInPhotoViewer = !org.alireza.downloads.DownloadPolicy.canSave(message);
+                        openInPhotoViewer = !org.alireza.tools.ContentAccess.isAllowed(message);
                     }
                     if (openInPhotoViewer) {
                         PhotoViewer.getInstance().setParentActivity(parentFragment);
