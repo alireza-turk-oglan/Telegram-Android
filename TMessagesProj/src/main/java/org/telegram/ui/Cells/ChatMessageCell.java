@@ -5841,6 +5841,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         fullyDraw = draw;
     }
 
+    private boolean drawOnlyBubble;
+
+    /** Without what is around the bubble: the buttons under it and those at its side. */
+    public void setDrawOnlyBubble(boolean onlyBubble) {
+        drawOnlyBubble = onlyBubble;
+    }
+
+    public int getKeyboardHeight() {
+        return keyboardHeight;
+    }
+
     public void setParentViewSize(int parentW, int parentH) {
         parentWidth = parentW;
         parentHeight = parentH;
@@ -19676,6 +19687,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
 
+        if (drawOnlyBubble) {
+            return;
+        }
         if (!transitionParams.transitionBotButtons.isEmpty() && transitionParams.animateBotButtonsChanged) {
             float t = transitionParams.animateChangeProgress;
             t = MathUtils.clamp(1f - (float) Math.pow(t, 2f), 0f, 1f);

@@ -7,6 +7,7 @@ import android.graphics.Rect;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
@@ -112,7 +113,7 @@ public final class MessageMenu {
             bounds.left = Math.min(bounds.left, x + part.getBackgroundDrawableLeft());
             bounds.right = Math.max(bounds.right, x + part.getBackgroundDrawableRight());
             bounds.top = Math.min(bounds.top, y + part.getPaddingTop());
-            bounds.bottom = Math.max(bounds.bottom, y + part.getMeasuredHeight());
+            bounds.bottom = Math.max(bounds.bottom, y + part.getMeasuredHeight() - part.getKeyboardHeight());
         }
         return bounds;
     }
@@ -125,8 +126,9 @@ public final class MessageMenu {
 
     /**
      * Puts the menu under the message and the reactions, if there are any, over it. Both are in one window with the
-     * message in the gap between them. When all of it doesn't fit, the end of the message stays over the menu, the
-     * reactions cover its start, and a drag on the message shows the rest: a caption is never under the menu.
+     * message in the gap between them. When all of it doesn't fit, the reactions cover the start of the message. When
+     * the message and the menu alone don't fit either, it opens at the start of the message with the end of the menu
+     * off the screen, and a drag moves both: the menu is never on the message.
      */
     public void place(ChatScrimPopupContainerLayout window, View menu, @Nullable View reactions, int screenHeight) {
         this.window = window;
@@ -153,13 +155,15 @@ public final class MessageMenu {
         // The menu has a transparent edge of 8dp, which is the gap under the message.
         final int free = available - header - messageHeight - menuHeight;
         final int lowest = maxBottom - menuHeight - bottom;
-        final int highest = windowTop + header - top;
+        int opened = 0;
         if (free >= 0) {
-            shift = Math.min(lowest, Math.max(0, highest));
+            shift = Math.min(lowest, Math.max(0, windowTop + header - top));
             maxScroll = 0;
         } else {
             shift = lowest;
-            maxScroll = highest - lowest;
+            maxScroll = Math.max(0, windowTop - top - lowest);
+            // A part of the menu is always there.
+            opened = Math.max(0, menuHeight - AndroidUtilities.dp(190));
         }
 
         final int edge = AndroidUtilities.dp(6);
@@ -175,7 +179,9 @@ public final class MessageMenu {
             final int width = reactions.getMeasuredWidth();
             final int wanted = atRight ? Math.max(edge, left - out) - padding : Math.min(screenWidth - edge, right + out) + padding - width;
             final int reactionsX = Math.max(0, Math.min(wanted, screenWidth - width));
-            final int reactionsBottom = Math.max(windowTop + header, top + shift) + circles;
+            // Over a message that is scrolled they are a little lower than its start.
+            final int lower = maxScroll > 0 ? Math.max(0, Math.min(menuY - windowTop - header, AndroidUtilities.dp(36))) : 0;
+            final int reactionsBottom = Math.max(windowTop + header + lower, top + shift) + circles;
             // A held reaction grows upwards, so there is free space over the reactions when the screen has it.
             final int space = Math.max(0, Math.min(free, AndroidUtilities.dp(50)));
 
@@ -193,13 +199,18 @@ public final class MessageMenu {
             popupY = menuY;
         }
         maxHeight = maxBottom - popupY;
-        // The handles, the magnifier and the "Copy" bar all follow this view.
-        overlay.setTranslationY(shift);
+        if (maxScroll > 0) {
+            // A menu that goes on under the screen is cut at its edge.
+            maxHeight += gap;
+            window.setMinimumHeight(maxHeight);
+        }
+        scrollTo(opened);
     }
 
     private void scrollTo(float value) {
         scroll = Math.max(0, Math.min(value, maxScroll));
         window.setMenuOffset(scroll);
+        // The handles, the magnifier and the "Copy" bar all follow this view.
         overlay.setTranslationY(shift + scroll);
         content.invalidate();
     }
@@ -281,7 +292,7 @@ public final class MessageMenu {
             private boolean outside;
             private boolean onText;
             private boolean pressed, dragging;
-            private float pressedY, pressedScroll;
+            private float pressedX, pressedY, pressedScroll;
 
             @Override
             public boolean onTouch(View view, MotionEvent event) {
@@ -297,7 +308,7 @@ public final class MessageMenu {
                     onText = false;
                 }
                 if (!outside) {
-                    return false;
+                    return dragMenu(event);
                 }
 
                 view.getLocationOnScreen(location);
@@ -357,6 +368,40 @@ public final class MessageMenu {
                 return true;
             }
 
+            /** The rows get the touch until it turns out to be a drag of the message and the menu. */
+            private boolean dragMenu(MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        dragging = false;
+                        pressed = maxScroll > 0 && (reactions == null || event.getY() > reactions.getBottom());
+                        pressedX = event.getRawX();
+                        pressedY = event.getRawY();
+                        pressedScroll = scroll;
+                        return false;
+                    case MotionEvent.ACTION_MOVE:
+                        final float dx = event.getRawX() - pressedX, dy = event.getRawY() - pressedY;
+                        if (pressed && !dragging && Math.abs(dy) > AndroidUtilities.touchSlop && Math.abs(dy) > Math.abs(dx) && (dy < 0 ? scroll > 0 : scroll < maxScroll)) {
+                            dragging = true;
+                            selection.onParentScrolled();
+                            final MotionEvent cancel = MotionEvent.obtain(event);
+                            cancel.setAction(MotionEvent.ACTION_CANCEL);
+                            window.dispatchTouchEvent(cancel);
+                            cancel.recycle();
+                        }
+                        if (dragging) {
+                            scrollTo(pressedScroll + dy);
+                        }
+                        return dragging;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        final boolean dragged = dragging;
+                        finish();
+                        return dragged;
+                    default:
+                        return dragging;
+                }
+            }
+
             private void finish() {
                 if (dragging && selection.isInSelectionMode()) {
                     selection.stopScrolling();
@@ -395,7 +440,7 @@ public final class MessageMenu {
         return new BlurredBackgroundProviderBuilder(colors)
             .setBackgroundColor((r, isDark) -> {
                 final int color = Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r);
-                return LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) ? Theme.multAlpha(color, isDark ? 0.7f : 0.6f) : color;
+                return LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) ? Theme.multAlpha(color, isDark ? 0.55f : 0.6f) : color;
             })
             .setStrokeColorTop(0x66FFFFFF, 0x22FFFFFF)
             .setStrokeColorBottom(0x33FFFFFF, 0x11FFFFFF)
@@ -504,12 +549,15 @@ public final class MessageMenu {
     public static View separator(Context context, Theme.ResourcesProvider colors) {
         final Paint paint = new Paint();
         paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, colors), 0.18f));
-        return new View(context) {
+        // A plain View would take the whole width of the screen, and the menu with it: a layout without children doesn't.
+        final FrameLayout line = new FrameLayout(context) {
             @Override
             protected void onDraw(@NonNull Canvas canvas) {
                 final int side = AndroidUtilities.dp(18), y = getHeight() / 2;
                 canvas.drawRect(side, y, getWidth() - side, y + Math.max(1, AndroidUtilities.dp(0.66f)), paint);
             }
         };
+        line.setWillNotDraw(false);
+        return line;
     }
 }

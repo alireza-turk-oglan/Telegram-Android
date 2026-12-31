@@ -19612,6 +19612,7 @@ public class ChatActivity extends BaseFragment implements
                             if (cell != null) {
                                 cell.setInvalidatesParent(true);
                                 cell.setScrimReaction(scrimViewReaction);
+                                cell.setDrawOnlyBubble(messageMenu != null);
                             } else if (actionCell != null) {
                                 actionCell.setInvalidatesParent(true);
                                 actionCell.setScrimReaction(scrimViewReaction);
@@ -19643,6 +19644,7 @@ public class ChatActivity extends BaseFragment implements
                             if (cell != null) {
                                 cell.setInvalidatesParent(false);
                                 cell.setScrimReaction(null);
+                                cell.setDrawOnlyBubble(false);
                             } else if (actionCell != null) {
                                 actionCell.setInvalidatesParent(false);
                                 actionCell.setScrimReaction(null);
