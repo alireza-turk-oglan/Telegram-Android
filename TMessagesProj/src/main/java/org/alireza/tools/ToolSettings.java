@@ -11,7 +11,8 @@ public enum ToolSettings {
     NUMERIC_ID("numericId"),
     MUTUAL_CONTACTS("mutualContacts"),
     MESSAGE_SHOT("messageShot"),
-    SHAMSI_DATES("shamsiDates");
+    SHAMSI_DATES("shamsiDates"),
+    FORWARD_COUNT("forwardCount");
 
     private final String key;
     /** Read once: dates ask for their switch each time that one is drawn. */

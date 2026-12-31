@@ -1776,6 +1776,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     StaticLayout viewsLayout;
     private int viewsTextWidth;
     private String currentViewsString;
+    final org.alireza.tools.ForwardCount forwardCount = new org.alireza.tools.ForwardCount();
 
     StaticLayout repliesLayout;
     private int repliesTextWidth;
@@ -1826,6 +1827,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private int lastSendState;
     private int lastDeleteDate;
     private int lastViewsCount;
+    private int lastForwardsCount;
     private int lastRepliesCount;
     private float selectedBackgroundProgress;
     private boolean lastTranslated;
@@ -6343,6 +6345,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (lastViewsCount != currentMessageObject.messageOwner.views) {
             return true;
         }
+        if (lastForwardsCount != currentMessageObject.messageOwner.forwards) {
+            return true;
+        }
         if (lastRepliesCount != getRepliesCount()) {
             return true;
         }
@@ -7077,6 +7082,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             lastSendState = messageObject.messageOwner.send_state;
             lastDeleteDate = messageObject.messageOwner.destroyTime;
             lastViewsCount = messageObject.messageOwner.views;
+            lastForwardsCount = messageObject.messageOwner.forwards;
             lastRepliesCount = getRepliesCount();
             if (messageIdChanged) {
                 isPressed = false;
@@ -13070,6 +13076,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     timeX = getCompactRight() - timeWidth;
                 } else {
                     timeX = backgroundWidth - dp(4) - timeWidth;
+                    if (timeX < dp(10) && currentPosition == null) {
+                        // a narrow photo: the views and the time come first
+                        final int freed = forwardCount.drop();
+                        timeWidth -= freed;
+                        timeX += freed;
+                    }
                     if (currentMessageObject.isAnyKindOfSticker()) {
                         timeX = Math.max(dp(26), timeX);
                     }
@@ -16650,6 +16662,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             viewsTextWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentViewsString));
             float drawableWidth = Theme.chat_msgInViewsDrawable.getIntrinsicWidth() * (Theme.chat_timePaint.getTextSize() - dp(2)) / Theme.chat_msgInViewsDrawable.getIntrinsicHeight();
             timeWidth += viewsTextWidth + drawableWidth + dp(10);
+            timeWidth += forwardCount.measure(messageObject);
+        } else {
+            forwardCount.drop();
         }
         if (messageObject.type == MessageObject.TYPE_EXTENDED_MEDIA_PREVIEW) {
             String str = formatString(R.string.PaymentCheckoutPay, LocaleController.getInstance().formatCurrencyString(messageObject.messageOwner.media.total_amount, messageObject.messageOwner.media.currency).toUpperCase(Locale.ROOT));
@@ -23615,6 +23630,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 Theme.chat_timePaint.setAlpha(timeAlpha);
             }
             transitionParams.lastTimeXViews = viewsX;
+
+            forwardCount.draw(canvas, viewsX + w + viewsTextWidth + dp(10), y, alpha, useScale ? scale : 1f, transitionParams.animateChangeProgress, viewsDrawable);
+            offsetX += forwardCount.getWidth();
         }
         if (isPinned || transitionParams.animatePinned) {
             float pinnedX = (transitionParams.shouldAnimateTimeX ? this.timeX : timeX) + offsetX;

@@ -348,6 +348,10 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
                 if ((cell.currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0) {
                     sb.append("\n");
                     sb.append(formatPluralString("AccDescrNumberOfViews", cell.currentMessageObject.messageOwner.views));
+                    final String forwards = org.alireza.tools.ForwardCount.description(cell.currentMessageObject);
+                    if (forwards != null) {
+                        sb.append("\n").append(forwards);
+                    }
                 }
                 sb.append("\n");
 

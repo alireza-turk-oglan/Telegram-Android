@@ -18,10 +18,11 @@ public class TgToolsActivity extends UniversalFragment {
     private static final int ID_MUTUAL_CONTACTS = 3;
     private static final int ID_MESSAGE_SHOT = 4;
     private static final int ID_SHAMSI_DATES = 5;
+    private static final int ID_FORWARD_COUNT = 6;
 
     /** What the settings row says under the title. */
     public static CharSequence settingsInfo() {
-        return Texts.pick("Numeric ID, mutual contacts, Shot and Shamsi dates", "آیدی عددی، مخاطب دوطرفه، اسکرین شات از پیام و تاریخ شمسی");
+        return Texts.pick("Numeric ID, mutual contacts, Shot, forward count and Shamsi dates", "آیدی عددی، مخاطب دوطرفه، اسکرین شات از پیام، تعداد فروارد و تاریخ شمسی");
     }
 
     @Override
@@ -42,6 +43,10 @@ public class TgToolsActivity extends UniversalFragment {
         items.add(UItem.asShadow(Texts.pick(
             "Turns one message or several selected ones into a 4K image, from the message menu or the bar of selected messages.",
             "از یک پیام یا چند پیام انتخاب‌شده یک عکس 4K می‌سازد؛ از منوی پیام یا نوار پیام‌های انتخاب‌شده.")));
+        items.add(UItem.asCheck(ID_FORWARD_COUNT, Texts.pick("Forward count in channels", "تعداد فروارد در چنل‌ها")).setChecked(ToolSettings.FORWARD_COUNT.isOn()));
+        items.add(UItem.asShadow(Texts.pick(
+            "How many times a channel post was forwarded, next to its views.",
+            "تعداد فروارد هر پست چنل، کنار تعداد بازدید آن.")));
         items.add(UItem.asHeader(Texts.pick("Dates", "تاریخ")));
         items.add(UItem.asCheck(ID_SHAMSI_DATES, Texts.pick("Shamsi dates", "تاریخ شمسی")).setChecked(ToolSettings.SHAMSI_DATES.isOn()));
         items.add(UItem.asShadow(Texts.pick(
@@ -62,6 +67,10 @@ public class TgToolsActivity extends UniversalFragment {
             listView.adapter.update(true);
         } else if (item.id == ID_SHAMSI_DATES) {
             ToolSettings.SHAMSI_DATES.toggle();
+            listView.adapter.update(true);
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+        } else if (item.id == ID_FORWARD_COUNT) {
+            ToolSettings.FORWARD_COUNT.toggle();
             listView.adapter.update(true);
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
         }

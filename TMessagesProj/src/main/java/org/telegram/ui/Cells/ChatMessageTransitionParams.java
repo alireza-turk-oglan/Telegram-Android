@@ -361,6 +361,7 @@ public class ChatMessageTransitionParams {
         this.lastViewsCount = cell.getMessageObject().messageOwner.views;
         lastRepliesLayout = cell.repliesLayout;
         lastViewsLayout = cell.viewsLayout;
+        cell.forwardCount.recordDrawn();
 
         lastIsPinned = cell.isPinned;
 
@@ -766,6 +767,12 @@ public class ChatMessageTransitionParams {
             cell.accessibilityText = null;
         }
 
+        if (cell.forwardCount.startAnimation()) {
+            changed = true;
+            timeDrawablesIsChanged = true;
+            cell.accessibilityText = null;
+        }
+
         if (cell.commentLayout != null && lastCommentsCount != cell.getRepliesCount()) {
             if (lastCommentLayout != null && !TextUtils.equals(lastCommentLayout.getText(), cell.commentLayout.getText())) {
                 animateCommentsLayout = lastCommentLayout;
@@ -983,6 +990,7 @@ public class ChatMessageTransitionParams {
         animateComments = false;
         animateCommentsLayout = null;
         animateViewsLayout = null;
+        cell.forwardCount.endAnimation();
         animateShouldDrawTimeOnMedia = false;
         animateShouldDrawMenuDrawable = false;
         shouldAnimateTimeX = false;

@@ -161,6 +161,7 @@ public final class RichWidgetBlock extends RichMessageLayout.RichBlock
             String views = LocaleController.formatShortNumber(Math.max(1, object.messageOwner.views), null);
             Drawable icon = Theme.chat_msgInViewsDrawable;
             width += (int) Math.ceil(paint.measureText(views)) + icon.getIntrinsicWidth() * (paint.getTextSize() - dp(2)) / icon.getIntrinsicHeight() + dp(10);
+            width += org.alireza.tools.ForwardCount.widthOf(object, paint);
         }
         message.setSafeArea(cssCeil(timeBand()), cssCeil(timeCorner(width, object.isOutOwner())), false);
     }
