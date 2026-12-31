@@ -65,6 +65,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.alireza.tools.FragmentShop;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BillingController;
@@ -2840,36 +2841,17 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
         private boolean expanded;
         private final int BUTTON_EXPAND = -1;
+        private final int BUTTON_FRAGMENT = -2;
 
         public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-            items.add(UItem.asHeader(getString(R.string.TelegramStarsChoose)));
-            int stars = 1;
-            ArrayList<TLGen_StarsTopupOption> options = StarsController.getInstance(currentAccount).getOptions();
-            if (options != null && !options.isEmpty()) {
-                int hidden = 0;
-                for (int id = 0; id < options.size(); ++id) {
-                    TLGen_StarsTopupOption option = options.get(id);
-                    if (option.extended && !expanded) {
-                        hidden++;
-                        continue;
-                    }
-                    items.add(StarTierView.Factory.asStarTier(id, stars++, option));
-                }
-                if (!expanded && hidden > 0) {
-                    items.add(ExpandView.Factory.asExpand(BUTTON_EXPAND, getString(expanded ? R.string.NotifyLessOptions : R.string.NotifyMoreOptions), !expanded).accent());
-                }
-            } else {
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
-            }
+            items.add(UItem.asButton(BUTTON_FRAGMENT, R.drawable.mini_topup, FragmentShop.buyStars()).accent());
             items.add(UItem.asCustom(footerView));
         }
 
         public void onItemClick(UItem item, UniversalAdapter adapter) {
-            if (item.id == BUTTON_EXPAND) {
+            if (item.id == BUTTON_FRAGMENT) {
+                FragmentShop.openStars(getContext());
+            } else if (item.id == BUTTON_EXPAND) {
                 expanded = !expanded;
                 adapter.update(true);
                 recyclerListView.smoothScrollBy(0, dp(300));
@@ -3121,77 +3103,20 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
         private boolean expanded;
         private final int BUTTON_EXPAND = -1;
+        private final int BUTTON_FRAGMENT = -2;
 
         public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
             items.add(UItem.asCustomShadow(headerView));
             if (canBuy) {
-                items.add(UItem.asHeader(getString(R.string.TelegramStarsChoose)));
-            }
-            int stars = 1;
-            ArrayList<TLGen_StarsTopupOption> options = StarsController.getInstance(currentAccount).getOptions();
-
-            if (!canBuy) {
-
-            } else if (options != null && !options.isEmpty()) {
-                int count = 0;
-                int hidden = 0;
-                boolean shownNearest = false;
-                for (int id = 0; id < options.size(); ++id) {
-                    TLGen_StarsTopupOption option = options.get(id);
-                    if (option.stars < starsNeeded) {
-                        continue;
-                    }
-                    if (option.extended && !expanded && shownNearest) {
-                        hidden++;
-                        continue;
-                    }
-                    items.add(StarTierView.Factory.asStarTier(id, stars++, option));
-                    shownNearest = true;
-                    count++;
-                }
-                if (count < 3) {
-                    items.clear();
-                    items.add(UItem.asCustom(headerView));
-                    items.add(UItem.asHeader(getString(R.string.TelegramStarsChoose)));
-                    count = 0;
-                    for (int id = 0; id < options.size(); ++id) {
-                        TLGen_StarsTopupOption option = options.get(id);
-                        if (option.stars < starsNeeded) {
-                            continue;
-                        }
-                        items.add(StarTierView.Factory.asStarTier(id, stars++, option));
-                        count++;
-                    }
-                    if (count == 0) {
-                        for (int id = 0; id < options.size(); ++id) {
-                            TLGen_StarsTopupOption option = options.get(id);
-                            items.add(StarTierView.Factory.asStarTier(id, stars++, option));
-                            count++;
-                        }
-                        if (!expanded && hidden > 0)
-                            items.add(ExpandView.Factory.asExpand(BUTTON_EXPAND, getString(expanded ? R.string.NotifyLessOptions : R.string.NotifyMoreOptions), !expanded).accent());
-                    } else {
-                        expanded = true;
-                    }
-                } else if (count > 0) {
-                    if (!expanded && hidden > 0)
-                        items.add(ExpandView.Factory.asExpand(BUTTON_EXPAND, getString(expanded ? R.string.NotifyLessOptions : R.string.NotifyMoreOptions), !expanded).accent());
-                } else {
-                    for (int id = 0; id < options.size(); ++id) {
-                        items.add(StarTierView.Factory.asStarTier(id, stars++, options.get(id)));
-                        count++;
-                    }
-                }
-            } else {
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
-                items.add(UItem.asFlicker(FlickerLoadingView.STAR_TIER));
+                items.add(UItem.asButton(BUTTON_FRAGMENT, R.drawable.mini_topup, FragmentShop.buyStars()).accent());
             }
             items.add(UItem.asCustom(footerView));
         }
 
         public void onItemClick(UItem item, UniversalAdapter adapter) {
-            if (item.id == BUTTON_EXPAND) {
+            if (item.id == BUTTON_FRAGMENT) {
+                FragmentShop.openStars(getContext());
+            } else if (item.id == BUTTON_EXPAND) {
                 expanded = !expanded;
                 adapter.update(true);
             } else if (item.instanceOf(StarTierView.Factory.class)) {

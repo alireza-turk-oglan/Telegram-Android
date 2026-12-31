@@ -63,6 +63,7 @@ import com.android.billingclient.api.BillingClient;
 import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.QueryProductDetailsParams;
 
+import org.alireza.tools.FragmentShop;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BillingController;
 import org.telegram.messenger.BirthdayController;
@@ -478,6 +479,10 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             if (item.instanceOf(GiftCell.Factory.class)) {
                 if (item.object instanceof GiftPremiumBottomSheet.GiftTier) {
                     final GiftPremiumBottomSheet.GiftTier premiumTier = (GiftPremiumBottomSheet.GiftTier) item.object;
+                    if (!premiumTier.isStarsPaymentAvailable()) {
+                        FragmentShop.openPremium(context);
+                        return;
+                    }
                     new SendGiftSheet(context, currentAccount, premiumTier, this.dialogId, () -> {
                         if (closeParentSheet != null) {
                             closeParentSheet.run(false);
@@ -1877,24 +1882,18 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             imageView.setTranslationY(-dp(8));
             avatarView.setVisibility(View.GONE);
             lockView.setVisibility(View.GONE);
-            if (tier.isStarsPaymentAvailable()) {
-                starsPriceView.setTextColor(Theme.isCurrentThemeDark() ? 0xFFEBA52D : 0xFFD67722);
-                starsPriceView.setVisibility(View.VISIBLE);
-                final SpannableStringBuilder starsPrice = new SpannableStringBuilder("" + LocaleController.formatNumber(tier.getStarsPrice(), ','));
-                starsPrice.setSpan(new TypefaceSpan(AndroidUtilities.bold()), 0, starsPrice.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                final ColoredImageSpan[] span = new ColoredImageSpan[1];
-                starsPriceView.setText(StarsIntroActivity.replaceStarsWithPlain(LocaleController.formatSpannable(R.string.PremiumOrStarsPrice, starsPrice), .48f, span));
-                span[0].spaceScaleX = .8f;
-            } else {
-                starsPriceView.setVisibility(View.GONE);
-            }
+            starsPriceView.setVisibility(View.GONE);
 
             imageViewLayoutParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
             imageView.setLayoutParams(imageViewLayoutParams);
 
             priceView.setPadding(dp(10), 0, dp(10), 0);
             priceView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-            priceView.setText(tier.getFormattedPrice());
+            if (tier.isStarsPaymentAvailable()) {
+                priceView.setText(StarsIntroActivity.replaceStarsWithPlain("XTR " + LocaleController.formatNumber(tier.getStarsPrice(), ','), .71f));
+            } else {
+                priceView.setText(FragmentShop.buyPremium());
+            }
             goldPriceStyle = 0;
             priceBackground.setBackground(Theme.createRoundRectDrawable(dp(13), 0x193391D4));
             priceView.setTextColor(0xFF3391D4);
