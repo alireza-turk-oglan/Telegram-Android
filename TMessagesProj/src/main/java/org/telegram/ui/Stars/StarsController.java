@@ -2549,8 +2549,11 @@ public class StarsController {
                         }
                         final boolean[] purchased = new boolean[] { false };
                         StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_STAR_GIFT_BUY, name, () -> {
+                            // the top-up happens outside the app, so the person presses the button again instead of being charged on return
                             purchased[0] = true;
-                            buyPremiumGift(dialogId, option, text, whenDone);
+                            if (whenDone != null) {
+                                whenDone.run(false, null);
+                            }
                         }, 0);
                         sheet.setOnDismissListener(d -> {
                             if (whenDone != null && !purchased[0]) {

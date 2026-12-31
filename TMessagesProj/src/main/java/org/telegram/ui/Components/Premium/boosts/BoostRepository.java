@@ -506,7 +506,8 @@ public class BoostRepository {
             List<TLGen_PremiumGiftCodeOption> result = new ArrayList<>();
             for (TLGen_PremiumGiftCodeOption item : list) {
                 boolean isAvailableInGoogleStore = item.store_product != null;
-                if (isAvailableInGoogleStore) {
+                // the price in Stars has no store product, and it's the one that can be paid in this build
+                if (isAvailableInGoogleStore || "XTR".equalsIgnoreCase(item.currency)) {
                     result.add(item);
                 }
             }

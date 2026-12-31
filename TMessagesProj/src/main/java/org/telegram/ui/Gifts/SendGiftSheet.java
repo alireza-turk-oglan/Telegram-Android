@@ -176,6 +176,8 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
         }
 
         this.premiumTier = premiumTier;
+        // the only way to pay for Premium in this build, see FragmentShop
+        this.useStars = premiumTier != null && premiumTier.isStarsPaymentAvailable();
         this.closeParentSheet = closeParentSheet;
         this.forceUpgrade = forceUpgrade;
         this.forceNotUpgrade = forceNotUpgrade;
@@ -288,9 +290,9 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
             action.via_giveaway = false;
             action.days = premiumTier.getMonths() * 30;
             action.flags |= 4;
-            action.currency = premiumTier.getCurrency();
-            action.amount = premiumTier.getPrice();
-            if (premiumTier.googlePlayProductDetails != null) {
+            action.currency = useStars ? "XTR" : premiumTier.getCurrency();
+            action.amount = useStars ? premiumTier.getStarsPrice() : premiumTier.getPrice();
+            if (!useStars && premiumTier.googlePlayProductDetails != null) {
                 action.amount = (long) (action.amount * Math.pow(10, BillingController.getInstance().getCurrencyExp(action.currency) - 6));
             }
             action.flags |= 16;
@@ -299,9 +301,9 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
         } else if (premiumTier != null && premiumTier.giftOption != null) {
             TLGen_MessageAction_messageActionGiftPremium action = new TLGen_MessageAction_messageActionGiftPremium();
             action.days = premiumTier.getMonths() * 30;
-            action.currency = premiumTier.getCurrency();
-            action.amount = premiumTier.getPrice();
-            if (premiumTier.googlePlayProductDetails != null) {
+            action.currency = useStars ? "XTR" : premiumTier.getCurrency();
+            action.amount = useStars ? premiumTier.getStarsPrice() : premiumTier.getPrice();
+            if (!useStars && premiumTier.googlePlayProductDetails != null) {
                 action.amount = (long) (action.amount * Math.pow(10, BillingController.getInstance().getCurrencyExp(action.currency) - 6));
             }
             action.flags |= 2;
@@ -965,7 +967,6 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
                 items.add(UItem.asShadow(-3, formatString(R.string.Gift2MessagePremiumInfo, name)));
             }
             if (premiumTier != null && premiumTier.isStarsPaymentAvailable()) {
-                items.add(UItem.asCheck(3, StarsIntroActivity.replaceStarsWithPlain(formatString(R.string.Gift2MessageStars, (int) premiumTier.getStarsPrice()), .78f)).setChecked(useStars));
                 final long balance = StarsController.getInstance(currentAccount).getBalance().amount;
                 SpannableStringBuilder boldBalance = new SpannableStringBuilder(LocaleController.formatNumber(balance, ','));
                 boldBalance.setSpan(new TypefaceSpan(AndroidUtilities.bold()), 0, boldBalance.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
