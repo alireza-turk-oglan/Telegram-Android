@@ -10,6 +10,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -42,6 +43,11 @@ public final class MessageMenu {
     /** How far the message moves so that the menu fits under it. */
     private int shift;
     private int popupX, popupY, maxHeight;
+
+    private ViewGroup window;
+    @Nullable
+    private View reactions;
+    private boolean reactionsHidden;
 
     // Bounds of the message, or of its whole album, in the chat.
     private int left, top, right, bottom;
@@ -81,11 +87,35 @@ public final class MessageMenu {
         }
     }
 
-    /** Puts the menu under the message, on its side. A message that is too tall stays, and the menu covers its end. */
-    public void place(int menuWidth, int menuHeight, int screenHeight) {
+    /** The user's own messages are at the right in every language. */
+    public static boolean isAtRight(MessageObject message) {
+        return message != null && message.isOutOwner();
+    }
+
+    /**
+     * Puts the menu under the message and the reactions, if there are any, over it, on its side. Both are in one window
+     * with the message in the gap between them. A message that is too tall stays, and they cover its ends.
+     */
+    public void place(ViewGroup window, @Nullable View reactions, int screenHeight) {
+        this.window = window;
+        this.reactions = reactions;
+
         final int gap = AndroidUtilities.dp(8);
-        final int minTop = AndroidUtilities.statusBarHeight + gap;
+        final int windowTop = AndroidUtilities.statusBarHeight + gap;
         final int maxBottom = screenHeight - AndroidUtilities.navigationBarHeight - gap;
+        int menuHeight = window.getMeasuredHeight();
+
+        // A held reaction grows upwards, so there is free space over the reactions when the screen has it.
+        int header = 0, space = 0;
+        LinearLayout.LayoutParams params = null;
+        if (reactions != null) {
+            params = (LinearLayout.LayoutParams) reactions.getLayoutParams();
+            menuHeight -= reactions.getMeasuredHeight() + params.topMargin + params.bottomMargin;
+            final int free = maxBottom - windowTop - reactions.getMeasuredHeight() - (bottom - top) - menuHeight;
+            space = Math.max(0, Math.min(free, AndroidUtilities.dp(50)));
+            header = reactions.getMeasuredHeight() + space;
+        }
+        final int minTop = windowTop + header;
         final int height = Math.min(menuHeight, maxBottom - minTop);
 
         final int needed = maxBottom - height - bottom;
@@ -98,14 +128,47 @@ public final class MessageMenu {
         }
 
         // The menu has a transparent edge of 8dp.
-        final MessageObject message = cell.getMessageObject();
-        final int x = message != null && message.isOutOwner() ? right - menuWidth + gap : left - gap;
+        final int width = window.getMeasuredWidth();
+        final int x = isAtRight(cell.getMessageObject()) ? right - width + gap : left - gap;
         final int edge = AndroidUtilities.dp(6);
-        popupX = Math.max(edge, Math.min(x, content.getMeasuredWidth() - edge - menuWidth));
-        popupY = Math.max(minTop, Math.min(bottom + shift - AndroidUtilities.dp(4), maxBottom - height));
+        popupX = Math.max(edge, Math.min(x, content.getMeasuredWidth() - edge - width));
+
+        final int menuTop = Math.max(minTop, Math.min(bottom + shift - AndroidUtilities.dp(4), maxBottom - height));
+        if (reactions != null) {
+            final int reactionsBottom = Math.max(minTop, Math.min(top + shift, menuTop));
+            params.topMargin = space;
+            params.bottomMargin = menuTop - reactionsBottom;
+            reactions.setLayoutParams(params);
+            popupY = reactionsBottom - header;
+        } else {
+            popupY = menuTop;
+        }
         maxHeight = maxBottom - popupY;
         // The handles, the magnifier and the "Copy" bar all follow this view.
         overlay.setTranslationY(shift);
+    }
+
+    /** Whether a touch is on the menu or the reactions, and not on the message between them or beside them. */
+    private boolean isOnMenu(float x, float y) {
+        for (int i = 0; i < window.getChildCount(); i++) {
+            final View child = window.getChildAt(i);
+            if (child == reactions && reactionsHidden) {
+                continue;
+            }
+            if (x >= child.getX() && x < child.getX() + child.getWidth() && y >= child.getY() && y < child.getY() + child.getHeight()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The reactions would cover the magnifier and the handles, so they go away while text is selected. */
+    private void updateReactions() {
+        final boolean hide = selection.isInSelectionMode();
+        if (reactions != null && reactionsHidden != hide) {
+            reactionsHidden = hide;
+            reactions.animate().alpha(hide ? 0f : 1f).setDuration(150).start();
+        }
     }
 
     public int getPopupX() {
@@ -160,17 +223,23 @@ public final class MessageMenu {
             private boolean onText;
 
             @Override
-            public boolean onTouch(View window, MotionEvent event) {
+            public boolean onTouch(View view, MotionEvent event) {
+                final boolean handled = handle(view, event);
+                updateReactions();
+                return handled;
+            }
+
+            private boolean handle(View view, MotionEvent event) {
                 final int action = event.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN) {
-                    outside = event.getX() < 0 || event.getY() < 0 || event.getX() >= window.getWidth() || event.getY() >= window.getHeight();
+                    outside = !isOnMenu(event.getX(), event.getY());
                     onText = false;
                 }
                 if (!outside) {
                     return false;
                 }
 
-                window.getLocationOnScreen(location);
+                view.getLocationOnScreen(location);
                 float x = location[0] + event.getX(), y = location[1] + event.getY();
                 content.getLocationOnScreen(location);
                 x -= location[0];

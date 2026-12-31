@@ -22,10 +22,16 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
     private float bottomViewYOffset;
     private float expandSize;
     private float bottomViewReactionsOffset;
+    private boolean aroundMessage;
 
     public ChatScrimPopupContainerLayout(Context context) {
         super(context);
         setOrientation(LinearLayout.VERTICAL);
+    }
+
+    /** The reactions are over a message and the menu is under it, both at the side that their gravity gives. */
+    public void setAroundMessage(boolean aroundMessage) {
+        this.aroundMessage = aroundMessage;
     }
 
     @Override
@@ -125,6 +131,18 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
                     ((LayoutParams) bottomView.getLayoutParams()).rightMargin = widthDiff + dp(36);
                 } else {
                     ((LayoutParams) bottomView.getLayoutParams()).rightMargin = dp(36);
+                }
+            }
+            if (aroundMessage) {
+                reactionsLayout.bigCircleOffset = dp(36);
+                ((LayoutParams) reactionsLayout.getLayoutParams()).rightMargin = 0;
+                popupLayoutLeftOffset = 0;
+                updatePopupTranslation();
+                if (bottomView != null) {
+                    final LayoutParams bottomParams = (LayoutParams) bottomView.getLayoutParams();
+                    bottomParams.width = menuContainer.getMeasuredWidth() + dp(16);
+                    bottomParams.gravity = popupLayoutParams.gravity;
+                    bottomParams.leftMargin = bottomParams.rightMargin = 0;
                 }
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);

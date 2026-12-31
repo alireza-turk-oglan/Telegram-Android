@@ -33173,6 +33173,7 @@ public class ChatActivity extends BaseFragment implements
             }
 
             final boolean iosMenu = openingMessageMenu && optionsView == null;
+            final boolean iosMenuAtRight = iosMenu && org.alireza.tools.MessageMenu.isAtRight(message);
             if (!suggestEdit && optionsView == null && canStartSelecting(v, message)) {
                 items.add(org.alireza.tools.MessageMenu.selectTitle());
                 options.add(org.alireza.tools.MessageMenu.OPTION_SELECT);
@@ -33195,7 +33196,7 @@ public class ChatActivity extends BaseFragment implements
             final boolean isEphemeral = message != null && message.isEphemeral();
             final boolean isReactionsViewAvailable = !isEphemeral && !suggestEdit && !isSecretChat() && !isInScheduleMode() && currentUser == null && primaryMessage.hasReactions() && (!ChatObject.isChannel(currentChat) || currentChat.megagroup) && !ChatObject.isMonoForum(currentChat) && !availableReacts.isEmpty() && primaryMessage.messageOwner.reactions.can_see_list && !primaryMessage.isSecretMedia();
             final boolean isReactionsAvailable;
-            if (suggestEdit || isEphemeral || iosMenu) {
+            if (suggestEdit || isEphemeral) {
                 isReactionsAvailable = false;
             } else if (message.isForwardedChannelPost()) {
                 TLGen_ChatFull chatInfo = getMessagesController().getChatFull(-message.getFromChatId());
@@ -34336,7 +34337,11 @@ public class ChatActivity extends BaseFragment implements
                 if (isReactionsAvailable && (!tags || !getMessagesController().premiumFeaturesBlocked())) {
                     int pad = 22;
                     int sPad = 24;
-                    reactionsLayout.setPadding(dp(4) + (LocaleController.isRTL ? 0 : sPad), dp(4), dp(4) + (LocaleController.isRTL ? sPad : 0), dp(pad));
+                    final boolean padAtRight = iosMenu ? !iosMenuAtRight : LocaleController.isRTL;
+                    reactionsLayout.setPadding(dp(4) + (padAtRight ? 0 : sPad), dp(4), dp(4) + (padAtRight ? sPad : 0), dp(pad));
+                    if (iosMenu) {
+                        reactionsLayout.setSide(!iosMenuAtRight);
+                    }
 
                     ReactionsContainerLayout finalReactionsLayout = reactionsLayout;
                     reactionsLayout.setDelegate(new ReactionsContainerLayout.ReactionsContainerDelegate() {
@@ -34364,7 +34369,7 @@ public class ChatActivity extends BaseFragment implements
                         }
                     });
 
-                    LinearLayout.LayoutParams params = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, (int) (52 + reactionsLayout.getTopOffset() / AndroidUtilities.density + pad), Gravity.RIGHT, 0, 50, 0, -20);
+                    LinearLayout.LayoutParams params = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, (int) (52 + reactionsLayout.getTopOffset() / AndroidUtilities.density + pad), iosMenu && !iosMenuAtRight ? Gravity.LEFT : Gravity.RIGHT, 0, 50, 0, -20);
                     scrimPopupContainerLayout.addView(reactionsLayout, params);
                     scrimPopupContainerLayout.setReactionsLayout(reactionsLayout);
                     scrimPopupContainerLayout.setClipChildren(false);
@@ -34398,7 +34403,12 @@ public class ChatActivity extends BaseFragment implements
                 }
 
                 boolean showNoForwards = (isPeerNoForwards() || message.messageOwner.noforwards && currentUser != null && currentUser.bot) && message.messageOwner.action == null && message.isSent() && !message.isEditing() && chatMode != MODE_SCHEDULED && chatMode != MODE_SAVED && getDialogId() != UserObject.VERIFY;
-                scrimPopupContainerLayout.addView(popupLayout, LayoutHelper.createLinearRelatively(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, isReactionsAvailable ? 16 : 0, 0, isReactionsAvailable ? 36 : 0, 0));
+                if (iosMenu) {
+                    scrimPopupContainerLayout.setAroundMessage(true);
+                    scrimPopupContainerLayout.addView(popupLayout, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, iosMenuAtRight ? Gravity.RIGHT : Gravity.LEFT, 0, 0, 0, 0));
+                } else {
+                    scrimPopupContainerLayout.addView(popupLayout, LayoutHelper.createLinearRelatively(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, isReactionsAvailable ? 16 : 0, 0, isReactionsAvailable ? 36 : 0, 0));
+                }
                 scrimPopupContainerLayout.setPopupWindowLayout(popupLayout);
                 if (showNoForwards) {
                     popupLayout.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -34614,7 +34624,7 @@ public class ChatActivity extends BaseFragment implements
             final org.alireza.tools.MessageMenu newMessageMenu;
             if (iosMenu) {
                 newMessageMenu = new org.alireza.tools.MessageMenu((ChatMessageCell) v, chatListView, contentView, textSelectionHelper);
-                newMessageMenu.place(scrimPopupContainerLayout.getMeasuredWidth(), scrimPopupContainerLayout.getMeasuredHeight(), totalHeight);
+                newMessageMenu.place(scrimPopupContainerLayout, reactionsLayout != null && reactionsLayout.getParent() == scrimPopupContainerLayout ? reactionsLayout : null, totalHeight);
                 popupX = newMessageMenu.getPopupX();
                 if (AndroidUtilities.isTablet()) {
                     int[] location = new int[2];
