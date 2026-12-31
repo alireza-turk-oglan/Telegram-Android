@@ -77,6 +77,23 @@ final class ShotWallpaper {
         }
     }
 
+    /** Runs with the large pattern in the chat's own wallpaper. */
+    void useLargePattern(Runnable action) {
+        final Drawable wallpaper = fragment.contentView.getBackgroundImage();
+        final MotionBackgroundDrawable motion = wallpaper != null && largePattern != null ? motion(wallpaper) : null;
+        final Bitmap pattern = motion != null ? motion.getPatternBitmap() : null;
+        if (pattern == null) {
+            action.run();
+            return;
+        }
+        motion.setPatternBitmap(motion.getIntensity(), largePattern);
+        try {
+            action.run();
+        } finally {
+            motion.setPatternBitmap(motion.getIntensity(), pattern);
+        }
+    }
+
     private static void drawScreen(Canvas canvas, Drawable wallpaper, int width, int height) {
         final Bitmap picture = wallpaper instanceof BitmapDrawable ? ((BitmapDrawable) wallpaper).getBitmap() : null;
         if (picture == null) {

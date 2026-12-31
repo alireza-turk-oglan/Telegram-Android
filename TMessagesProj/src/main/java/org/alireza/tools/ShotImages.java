@@ -1,10 +1,14 @@
 package org.alireza.tools;
 
+import android.graphics.drawable.Drawable;
+import android.view.ViewGroup;
+
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLObject;
 import org.telegram.ui.Cells.ChatMessageCell;
+import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
@@ -16,7 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Loads the pictures of a {@link ShotView} again as large as a 4K picture needs them: the app decodes photos,
+ * Loads the pictures of a {@link ShotView} or of the chat's screen again as large as a 4K picture needs them: the app decodes photos,
  * stickers and emoji only as large as they are on the screen. Main thread only.
  */
 final class ShotImages {
@@ -44,15 +48,29 @@ final class ShotImages {
 
     /** What was asked for, to do it once for each picture. */
     private final HashMap<ImageReceiver, Filters> requested = new HashMap<>();
-    /** Custom emoji are shared with the chat, which gets its own size back in {@link #restore}. */
-    private final HashMap<ImageReceiver, Filters> shared = new HashMap<>();
+    /** How to give the chat its own size of a picture back, for custom emoji, which it shares with others, and for its own cells. */
+    private final HashMap<ImageReceiver, Runnable> shared = new HashMap<>();
 
     /** The pictures of the last {@link #sharpen}: cells that are gone since don't load any more. */
     private final HashSet<ImageReceiver> waiting = new HashSet<>();
 
     void sharpen(ShotView view, float scale) {
         waiting.clear();
-        view.forEachCell(cell -> sharpen(cell, scale));
+        view.forEachCell(cell -> sharpen(cell, scale, false));
+    }
+
+    /** The pictures on the chat's screen, until {@link #restore}. */
+    void sharpen(ChatActivity fragment, float scale) {
+        waiting.clear();
+        final ViewGroup list = fragment.getChatListView();
+        for (int a = 0; a < list.getChildCount(); a++) {
+            if (list.getChildAt(a) instanceof ChatMessageCell) {
+                sharpen((ChatMessageCell) list.getChildAt(a), scale, true);
+            }
+        }
+        if (fragment.avatarContainer != null && fragment.avatarContainer.getAvatarImageView() != null) {
+            sharpenAvatar(fragment.avatarContainer.getAvatarImageView().getImageReceiver(), true);
+        }
     }
 
     boolean isLoading() {
@@ -65,11 +83,11 @@ final class ShotImages {
     }
 
     void restore() {
-        for (Map.Entry<ImageReceiver, Filters> entry : shared.entrySet()) {
-            final ImageReceiver receiver = entry.getKey();
-            final Filters large = requested.get(receiver);
-            if (large != null && large.areOf(receiver)) {
-                load(receiver, entry.getValue());
+        for (Map.Entry<ImageReceiver, Runnable> entry : shared.entrySet()) {
+            final Filters large = requested.get(entry.getKey());
+            // Otherwise it shows something else by now.
+            if (large != null && large.areOf(entry.getKey())) {
+                entry.getValue().run();
             }
         }
         shared.clear();
@@ -86,13 +104,13 @@ final class ShotImages {
         }
     }
 
-    private void sharpen(ChatMessageCell cell, float scale) {
-        sharpen(cell.getPhotoImage(), scale, false);
-        sharpen(cell.replyImageReceiver, scale, false);
-        sharpenAvatar(cell.getAvatarImage());
+    private void sharpen(ChatMessageCell cell, float scale, boolean isShared) {
+        sharpen(cell.getPhotoImage(), scale, isShared);
+        sharpen(cell.replyImageReceiver, scale, isShared);
+        sharpenAvatar(cell.getAvatarImage(), isShared);
         if (cell.reactionsLayoutInBubble != null) {
             for (ReactionsLayoutInBubble.ReactionButton button : cell.reactionsLayoutInBubble.reactionButtons) {
-                sharpen(button.imageReceiver, scale, false);
+                sharpen(button.imageReceiver, scale, isShared);
                 sharpen(button.animatedEmojiDrawable, scale);
             }
         }
@@ -138,7 +156,7 @@ final class ShotImages {
             return;
         }
         if (isShared) {
-            shared.put(receiver, current);
+            shared.put(receiver, original(receiver));
         }
         requested.put(receiver, large);
         waiting.add(receiver);
@@ -165,10 +183,30 @@ final class ShotImages {
         receiver.setImage(receiver.getMediaLocation(), filters.media, receiver.getImageLocation(), filters.image,
             receiver.getThumbLocation(), receiver.getThumbFilter(), receiver.getStaticThumb(),
             receiver.getSize(), receiver.getExt(), receiver.getParentObject(), receiver.getCacheType());
+        // It must not fade from this picture to the one of another message later.
+        receiver.setCrossfadeWithOldImage(false);
+    }
+
+    private static Runnable original(ImageReceiver receiver) {
+        final ImageLocation media = receiver.getMediaLocation(), image = receiver.getImageLocation(), thumb = receiver.getThumbLocation();
+        final String mediaFilter = receiver.getMediaFilter(), imageFilter = receiver.getImageFilter(), thumbFilter = receiver.getThumbFilter();
+        final Drawable staticThumb = receiver.getStaticThumb();
+        final long size = receiver.getSize();
+        final String ext = receiver.getExt();
+        final Object parent = receiver.getParentObject();
+        final int cacheType = receiver.getCacheType();
+        return () -> {
+            if (receiver.getParentObject() != parent) {
+                return;
+            }
+            receiver.setCrossfadeWithOldImage(true);
+            receiver.setImage(media, mediaFilter, image, imageFilter, thumb, thumbFilter, staticThumb, size, ext, parent, cacheType);
+            receiver.setCrossfadeWithOldImage(false);
+        };
     }
 
     /** The chat shows the small version of a profile photo. */
-    private void sharpenAvatar(ImageReceiver receiver) {
+    private void sharpenAvatar(ImageReceiver receiver, boolean isShared) {
         if (receiver == null || receiver.getImageLocation() == null || !(receiver.getParentObject() instanceof TLObject)) {
             return;
         }
@@ -183,9 +221,13 @@ final class ShotImages {
             return;
         }
         final Filters whole = new Filters(null, null);
+        if (isShared) {
+            shared.put(receiver, original(receiver));
+        }
         requested.put(receiver, whole);
         waiting.add(receiver);
         receiver.setCrossfadeWithOldImage(true);
         receiver.setImage(big, whole.image, receiver.getImageLocation(), receiver.getImageFilter(), receiver.getStaticThumb(), owner, 0);
+        receiver.setCrossfadeWithOldImage(false);
     }
 }

@@ -4208,6 +4208,8 @@ public class ChatActivity extends BaseFragment implements
                     openTopicsPanel();
                 } else if (id == chat_menu_topic_create) {
                     presentFragment(TopicCreateFragment.create(-dialog_id, 0).setOpenInChatActivity(ChatActivity.this));
+                } else if (id == org.alireza.tools.ChatScreenshot.ACTION) {
+                    org.alireza.tools.ChatScreenshot.take(ChatActivity.this);
                 } else if (id == 888) {
                     dumpCanvas();
                 } else if (id == 889) {
@@ -4555,6 +4557,9 @@ public class ChatActivity extends BaseFragment implements
 
             if (searchItem != null) {
                 headerItem.lazilyAddSubItem(search, R.drawable.msg_search, LocaleController.getString(R.string.Search));
+            }
+            if (currentEncryptedChat == null) {
+                headerItem.lazilyAddSubItem(org.alireza.tools.ChatScreenshot.ACTION, R.drawable.msg_camera, org.alireza.tools.ChatScreenshot.title());
             }
             if (ChatObject.isBoostSupported(currentChat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(currentChat))) {
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));

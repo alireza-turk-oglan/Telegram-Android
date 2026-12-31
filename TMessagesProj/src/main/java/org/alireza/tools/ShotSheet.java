@@ -1,15 +1,10 @@
 package org.alireza.tools;
 
-import android.Manifest;
-import android.app.Activity;
-import android.app.ActivityManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
-import android.os.Build;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -22,10 +17,8 @@ import androidx.core.content.FileProvider;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
-import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
@@ -37,10 +30,7 @@ import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
-import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -51,15 +41,9 @@ import java.util.List;
  */
 final class ShotSheet extends BottomSheet {
 
-    private static final int WIDTH = 3840;
-    private static final int MAX_HEIGHT = 32000;
-    private static final long MAX_BYTES = 500L * 1024 * 1024;
     /** Pictures that are not here after this many milliseconds stay as they are on the screen. */
     private static final long LOAD_TIMEOUT = 6000;
     private static final long LOAD_CHECK = 100;
-    /** A copied picture must stay for a while, since the clipboard only refers to it. */
-    private static final long KEEP_FILES = 60 * 60 * 1000;
-    private static final String FILE_PREFIX = "shot_";
 
     private final ChatActivity fragment;
     private final List<MessageObject> messages;
@@ -130,7 +114,7 @@ final class ShotSheet extends BottomSheet {
         saveButton = new ButtonWithCounterView(context, true, resourcesProvider).setRound();
         saveButton.setText(LocaleController.getString(R.string.Save), false);
         saveButton.setOnClickListener(v -> {
-            if (canWrite()) {
+            if (ShotFile.canWrite(fragment.getParentActivity())) {
                 export(saveButton, this::save);
             }
         });
@@ -205,19 +189,6 @@ final class ShotSheet extends BottomSheet {
 
     /* The picture */
 
-    private boolean canWrite() {
-        final Activity activity = fragment.getParentActivity();
-        if (activity == null) {
-            return false;
-        }
-        if (Build.VERSION.SDK_INT >= 23 && (Build.VERSION.SDK_INT <= 28 || BuildVars.NO_SCOPED_STORAGE)
-            && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            activity.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 4);
-            return false;
-        }
-        return true;
-    }
-
     /** True while all of the messages may still be saved; otherwise closes the sheet. */
     private boolean check() {
         for (MessageObject message : messages) {
@@ -234,7 +205,7 @@ final class ShotSheet extends BottomSheet {
         if (busy || view.getWidth() <= 0 || view.getHeight() <= 0 || !check()) {
             return;
         }
-        final float scale = scale();
+        final float scale = ShotFile.scale(view.getWidth(), view.getHeight());
         if (scale < 1f) {
             // Would be worse than a screenshot.
             showError(tooLarge());
@@ -255,7 +226,7 @@ final class ShotSheet extends BottomSheet {
                 return;
             }
             Utilities.globalQueue.postRunnable(() -> {
-                final File file = write(bitmap);
+                final File file = ShotFile.write(bitmap);
                 bitmap.recycle();
                 AndroidUtilities.runOnUIThread(() -> {
                     setBusy(button, false);
@@ -263,7 +234,7 @@ final class ShotSheet extends BottomSheet {
                         return;
                     }
                     if (file == null) {
-                        showError(failed());
+                        showError(ShotFile.failed());
                     } else {
                         result.run(file);
                     }
@@ -281,14 +252,6 @@ final class ShotSheet extends BottomSheet {
         } else {
             done.run();
         }
-    }
-
-    private float scale() {
-        final ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
-        ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(memory);
-        final long bytes = Math.min(MAX_BYTES, memory.availMem / 3);
-        final float width = view.getWidth(), height = view.getHeight();
-        return Math.min(Math.min(WIDTH / width, MAX_HEIGHT / height), (float) Math.sqrt(bytes / 4f / width / height));
     }
 
     /** Smaller when there is not enough memory after all, null when it is not even enough for the size of the screen. */
@@ -316,43 +279,12 @@ final class ShotSheet extends BottomSheet {
         return null;
     }
 
-    private static File write(Bitmap bitmap) {
-        final File directory = AndroidUtilities.getSharingDirectory();
-        directory.mkdirs();
-        final long now = System.currentTimeMillis();
-        final File[] old = directory.listFiles((dir, name) -> name.startsWith(FILE_PREFIX));
-        if (old != null) {
-            for (File file : old) {
-                if (now - file.lastModified() > KEEP_FILES) {
-                    file.delete();
-                }
-            }
-        }
-        final File file = new File(directory, FILE_PREFIX + now + ".png");
-        try (OutputStream stream = new BufferedOutputStream(new FileOutputStream(file), 64 * 1024)) {
-            if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
-                return file;
-            }
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
-        file.delete();
-        return null;
-    }
-
     private void save(File file) {
-        if (AndroidUtilities.isInternalUri(Uri.fromFile(file))) {
-            // Telegram's saver refuses such a file without a word.
-            showError(failed());
-            return;
+        if (ShotFile.save(fragment, file)) {
+            dismiss();
+        } else {
+            showError(ShotFile.failed());
         }
-        MediaController.saveFile(file.getAbsolutePath(), fragment.getParentActivity(), 0, null, null, uri -> {
-            file.delete();
-            if (fragment.getParentActivity() != null) {
-                BulletinFactory.createSaveToGalleryBulletin(fragment, false, fragment.getResourceProvider()).show();
-            }
-        });
-        dismiss();
     }
 
     private void copy(File file) {
@@ -362,7 +294,7 @@ final class ShotSheet extends BottomSheet {
             clipboard.setPrimaryClip(ClipData.newUri(ApplicationLoader.applicationContext.getContentResolver(), "Shot", uri));
         } catch (Exception e) {
             FileLog.e(e);
-            showError(failed());
+            showError(ShotFile.failed());
             return;
         }
         dismiss();
@@ -376,10 +308,6 @@ final class ShotSheet extends BottomSheet {
 
     private void showError(String text) {
         BulletinFactory.of(getContainer(), resourcesProvider).createErrorBulletin(text).show();
-    }
-
-    private static String failed() {
-        return Texts.pick("Couldn't save the image.", "عکس ذخیره نشد.");
     }
 
     private static String tooLarge() {
