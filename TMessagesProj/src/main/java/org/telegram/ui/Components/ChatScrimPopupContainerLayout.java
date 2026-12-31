@@ -23,15 +23,23 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
     private float expandSize;
     private float bottomViewReactionsOffset;
     private boolean aroundMessage;
+    private float menuOffset;
 
     public ChatScrimPopupContainerLayout(Context context) {
         super(context);
         setOrientation(LinearLayout.VERTICAL);
     }
 
-    /** The reactions are over a message and the menu is under it, both at the side that their gravity gives. */
+    /** The reactions are over a message and the menu is under it, each where its own margins put it. */
     public void setAroundMessage(boolean aroundMessage) {
         this.aroundMessage = aroundMessage;
+    }
+
+    /** The menu moves together with a message that is scrolled. */
+    public void setMenuOffset(float menuOffset) {
+        this.menuOffset = menuOffset;
+        popupWindowLayout.setTranslationY(menuOffset);
+        updateBottomViewPosition();
     }
 
     @Override
@@ -44,6 +52,7 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
         if (maxHeight != 0) {
             heightMeasureSpec = MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST);
         }
+        final int givenWidthMeasureSpec = widthMeasureSpec;
         // the popup window is first measured with a narrower preferred width and only widened when content reports it's too small
         boolean tooSmall = false;
         if (popupWindowLayout != null && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.AT_MOST) {
@@ -134,15 +143,22 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
                 }
             }
             if (aroundMessage) {
-                reactionsLayout.bigCircleOffset = dp(36);
-                ((LayoutParams) reactionsLayout.getLayoutParams()).rightMargin = 0;
+                widthMeasureSpec = givenWidthMeasureSpec;
+                reactionsLayout.bigCircleOffset = dp(28);
+                final LayoutParams reactionsParams = (LayoutParams) reactionsLayout.getLayoutParams();
+                reactionsParams.rightMargin = 0;
+                if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.AT_MOST) {
+                    // the reactions may reach further than the menu
+                    final int reactionsWidth = reactionsParams.width > 0 ? reactionsParams.width : reactionsLayoutTotalWidth;
+                    tooSmall |= reactionsParams.leftMargin + reactionsWidth > MeasureSpec.getSize(widthMeasureSpec);
+                }
                 popupLayoutLeftOffset = 0;
                 updatePopupTranslation();
                 if (bottomView != null) {
                     final LayoutParams bottomParams = (LayoutParams) bottomView.getLayoutParams();
-                    bottomParams.width = menuContainer.getMeasuredWidth() + dp(16);
-                    bottomParams.gravity = popupLayoutParams.gravity;
-                    bottomParams.leftMargin = bottomParams.rightMargin = 0;
+                    bottomParams.width = popupWindowLayout.getMeasuredWidth();
+                    bottomParams.leftMargin = popupLayoutParams.leftMargin;
+                    bottomParams.rightMargin = 0;
                 }
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -195,7 +211,7 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
 
     private void updateBottomViewPosition() {
         if (bottomView != null) {
-            bottomView.setTranslationY(bottomViewYOffset + expandSize + bottomViewReactionsOffset);
+            bottomView.setTranslationY(bottomViewYOffset + (aroundMessage ? menuOffset : expandSize) + bottomViewReactionsOffset);
         }
     }
 
@@ -204,7 +220,7 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
     }
 
     public void setExpandSize(float expandSize) {
-        popupWindowLayout.setTranslationY(expandSize);
+        popupWindowLayout.setTranslationY(aroundMessage ? menuOffset : expandSize);
         this.expandSize = expandSize;
         updateBottomViewPosition();
     }

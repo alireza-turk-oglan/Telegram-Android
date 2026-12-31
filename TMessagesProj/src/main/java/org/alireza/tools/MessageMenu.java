@@ -1,27 +1,30 @@
 package org.alireza.tools;
 
+import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.drawable.Drawable;
-import android.view.Gravity;
+import android.graphics.Rect;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessageObject;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Cells.TextSelectionHelper;
+import org.telegram.ui.Components.ChatScrimPopupContainerLayout;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The iPhone-like menu that a hold on a message opens: the chat is blurred, the message stays sharp with the menu under
@@ -42,15 +45,19 @@ public final class MessageMenu {
 
     /** How far the message moves so that the menu fits under it. */
     private int shift;
+    /** How far it has been dragged down from there, and how far it can be. */
+    private float scroll;
+    private int maxScroll;
     private int popupX, popupY, maxHeight;
 
-    private ViewGroup window;
+    private ChatScrimPopupContainerLayout window;
     @Nullable
     private View reactions;
     private boolean reactionsHidden;
 
     // Bounds of the message, or of its whole album, in the chat.
-    private int left, top, right, bottom;
+    private final int left, top, right, bottom;
+    private final List<ChatMessageCell> cells;
 
     public MessageMenu(ChatMessageCell cell, ViewGroup list, View content, TextSelectionHelper.ChatListTextSelectionHelper selection) {
         this.cell = cell;
@@ -59,93 +66,135 @@ public final class MessageMenu {
         this.selection = selection;
         this.overlay = selection.getOverlayView(content.getContext());
         this.canSelectText = ContentAccess.isAllowed(cell.getMessageObject());
-        measureMessage();
-        // Parts of a long text that the input field covered may move into view.
-        cell.setFullyDraw(true);
-    }
-
-    public static CharSequence selectTitle() {
-        return Texts.pick("Select", "انتخاب");
-    }
-
-    private void measureMessage() {
-        final MessageObject.GroupedMessages group = cell.getCurrentMessagesGroup();
-        left = top = Integer.MAX_VALUE;
-        right = bottom = Integer.MIN_VALUE;
-        for (int i = 0; i < list.getChildCount(); i++) {
-            final View child = list.getChildAt(i);
-            if (child != cell && (group == null || !(child instanceof ChatMessageCell) || ((ChatMessageCell) child).getCurrentMessagesGroup() != group)) {
-                continue;
-            }
-            final ChatMessageCell part = (ChatMessageCell) child;
-            final int x = (int) (list.getLeft() + part.getX());
-            final int y = (int) (list.getY() + part.getY());
-            left = Math.min(left, x + part.getBackgroundDrawableLeft());
-            right = Math.max(right, x + part.getBackgroundDrawableRight());
-            top = Math.min(top, y + part.getPaddingTop());
-            bottom = Math.max(bottom, y + part.getMeasuredHeight());
+        this.cells = cellsOf(cell, list);
+        final Rect bounds = boundsOf(cells, list);
+        left = bounds.left;
+        top = bounds.top;
+        right = bounds.right;
+        bottom = bounds.bottom;
+        // Parts of a long text that the input field covered may move into view. An album has its caption in another cell.
+        for (ChatMessageCell part : cells) {
+            part.setFullyDraw(true);
         }
     }
 
-    /** The user's own messages are at the right in every language. */
-    public static boolean isAtRight(MessageObject message) {
-        return message != null && message.isOutOwner();
+    /** An album is selected as a whole. */
+    public static CharSequence selectTitle(int count) {
+        return count > 1 ? Texts.pick("Select All " + count + " Items", "انتخاب هر " + count + " مورد") : Texts.pick("Select", "انتخاب");
+    }
+
+    /** The cells of the message, or of its whole album, that are in the chat now. */
+    private static List<ChatMessageCell> cellsOf(ChatMessageCell cell, ViewGroup list) {
+        final MessageObject.GroupedMessages group = cell.getCurrentMessagesGroup();
+        final List<ChatMessageCell> cells = new ArrayList<>();
+        cells.add(cell);
+        for (int i = 0; group != null && i < list.getChildCount(); i++) {
+            final View child = list.getChildAt(i);
+            if (child != cell && child instanceof ChatMessageCell && ((ChatMessageCell) child).getCurrentMessagesGroup() == group) {
+                cells.add((ChatMessageCell) child);
+            }
+        }
+        return cells;
+    }
+
+    private static Rect boundsOf(List<ChatMessageCell> cells, ViewGroup list) {
+        final Rect bounds = new Rect(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        for (ChatMessageCell part : cells) {
+            final int x = (int) (list.getLeft() + part.getX());
+            final int y = (int) (list.getY() + part.getY());
+            bounds.left = Math.min(bounds.left, x + part.getBackgroundDrawableLeft());
+            bounds.right = Math.max(bounds.right, x + part.getBackgroundDrawableRight());
+            bounds.top = Math.min(bounds.top, y + part.getPaddingTop());
+            bounds.bottom = Math.max(bounds.bottom, y + part.getMeasuredHeight());
+        }
+        return bounds;
+    }
+
+    /** As on an iPhone, the menu is at the side where most of the message is, and the reactions stick out at the other. */
+    public static boolean isAtRight(ChatMessageCell cell, ViewGroup list) {
+        final Rect bounds = boundsOf(cellsOf(cell, list), list);
+        return bounds.centerX() > list.getLeft() + list.getMeasuredWidth() / 2;
     }
 
     /**
-     * Puts the menu under the message and the reactions, if there are any, over it, on its side. Both are in one window
-     * with the message in the gap between them. A message that is too tall stays, and they cover its ends.
+     * Puts the menu under the message and the reactions, if there are any, over it. Both are in one window with the
+     * message in the gap between them. When all of it doesn't fit, the end of the message stays over the menu, the
+     * reactions cover its start, and a drag on the message shows the rest: a caption is never under the menu.
      */
-    public void place(ViewGroup window, @Nullable View reactions, int screenHeight) {
+    public void place(ChatScrimPopupContainerLayout window, View menu, @Nullable View reactions, int screenHeight) {
         this.window = window;
         this.reactions = reactions;
 
         final int gap = AndroidUtilities.dp(8);
         final int windowTop = AndroidUtilities.statusBarHeight + gap;
         final int maxBottom = screenHeight - AndroidUtilities.navigationBarHeight - gap;
-        int menuHeight = window.getMeasuredHeight();
+        final int available = maxBottom - windowTop;
+        final int messageHeight = bottom - top;
 
-        // A held reaction grows upwards, so there is free space over the reactions when the screen has it.
-        int header = 0, space = 0;
+        // The last 22dp of the reactions' view hold their small circles, which are beside the message.
+        final int circles = AndroidUtilities.dp(14);
+        int menuHeight = window.getMeasuredHeight();
+        int header = 0;
         LinearLayout.LayoutParams params = null;
         if (reactions != null) {
             params = (LinearLayout.LayoutParams) reactions.getLayoutParams();
             menuHeight -= reactions.getMeasuredHeight() + params.topMargin + params.bottomMargin;
-            final int free = maxBottom - windowTop - reactions.getMeasuredHeight() - (bottom - top) - menuHeight;
-            space = Math.max(0, Math.min(free, AndroidUtilities.dp(50)));
-            header = reactions.getMeasuredHeight() + space;
+            header = reactions.getMeasuredHeight() - circles;
         }
-        final int minTop = windowTop + header;
-        final int height = Math.min(menuHeight, maxBottom - minTop);
+        menuHeight = Math.min(menuHeight, available - header);
 
-        final int needed = maxBottom - height - bottom;
-        if (needed < 0) {
-            shift = Math.max(needed, Math.min(0, minTop - top));
-        } else if (bottom - top + height <= maxBottom - minTop) {
-            shift = Math.min(needed, Math.max(0, minTop - top));
+        // The menu has a transparent edge of 8dp, which is the gap under the message.
+        final int free = available - header - messageHeight - menuHeight;
+        final int lowest = maxBottom - menuHeight - bottom;
+        final int highest = windowTop + header - top;
+        if (free >= 0) {
+            shift = Math.min(lowest, Math.max(0, highest));
+            maxScroll = 0;
         } else {
-            shift = 0;
+            shift = lowest;
+            maxScroll = highest - lowest;
         }
 
-        // The menu has a transparent edge of 8dp.
-        final int width = window.getMeasuredWidth();
-        final int x = isAtRight(cell.getMessageObject()) ? right - width + gap : left - gap;
         final int edge = AndroidUtilities.dp(6);
-        popupX = Math.max(edge, Math.min(x, content.getMeasuredWidth() - edge - width));
+        final int screenWidth = content.getMeasuredWidth();
+        final int menuWidth = menu.getMeasuredWidth();
+        final boolean atRight = (left + right) / 2 > list.getLeft() + list.getMeasuredWidth() / 2;
+        final int menuX = Math.max(0, Math.min(atRight ? right - menuWidth + gap : left - gap, screenWidth - menuWidth));
+        final int menuY = bottom + shift;
 
-        final int menuTop = Math.max(minTop, Math.min(bottom + shift - AndroidUtilities.dp(4), maxBottom - height));
         if (reactions != null) {
-            final int reactionsBottom = Math.max(minTop, Math.min(top + shift, menuTop));
+            // Their view has 4dp of padding at the side where they stick out.
+            final int out = AndroidUtilities.dp(25), padding = AndroidUtilities.dp(4);
+            final int width = reactions.getMeasuredWidth();
+            final int wanted = atRight ? Math.max(edge, left - out) - padding : Math.min(screenWidth - edge, right + out) + padding - width;
+            final int reactionsX = Math.max(0, Math.min(wanted, screenWidth - width));
+            final int reactionsBottom = Math.max(windowTop + header, top + shift) + circles;
+            // A held reaction grows upwards, so there is free space over the reactions when the screen has it.
+            final int space = Math.max(0, Math.min(free, AndroidUtilities.dp(50)));
+
+            popupX = Math.min(menuX, reactionsX);
+            popupY = reactionsBottom - reactions.getMeasuredHeight() - space;
+            params.leftMargin = reactionsX - popupX;
             params.topMargin = space;
-            params.bottomMargin = menuTop - reactionsBottom;
+            params.bottomMargin = menuY - reactionsBottom;
             reactions.setLayoutParams(params);
-            popupY = reactionsBottom - header;
+            final LinearLayout.LayoutParams menuParams = (LinearLayout.LayoutParams) menu.getLayoutParams();
+            menuParams.leftMargin = menuX - popupX;
+            menu.setLayoutParams(menuParams);
         } else {
-            popupY = menuTop;
+            popupX = menuX;
+            popupY = menuY;
         }
         maxHeight = maxBottom - popupY;
         // The handles, the magnifier and the "Copy" bar all follow this view.
         overlay.setTranslationY(shift);
+    }
+
+    private void scrollTo(float value) {
+        scroll = Math.max(0, Math.min(value, maxScroll));
+        window.setMenuOffset(scroll);
+        overlay.setTranslationY(shift + scroll);
+        content.invalidate();
     }
 
     /** Whether a touch is on the menu or the reactions, and not on the message between them or beside them. */
@@ -184,7 +233,7 @@ public final class MessageMenu {
     }
 
     public float getShift(float progress) {
-        return shift * progress;
+        return (shift + scroll) * progress;
     }
 
     /** The message is over the blurred bars, so it is cut at the edges of the screen and not at those of the list. */
@@ -208,7 +257,9 @@ public final class MessageMenu {
     /** The blur is gone. */
     public void onHidden() {
         onMenuClosed();
-        cell.setFullyDraw(false);
+        for (ChatMessageCell part : cells) {
+            part.setFullyDraw(false);
+        }
     }
 
     /**
@@ -221,6 +272,8 @@ public final class MessageMenu {
             private final int[] location = new int[2];
             private boolean outside;
             private boolean onText;
+            private boolean pressed, dragging;
+            private float pressedY, pressedScroll;
 
             @Override
             public boolean onTouch(View view, MotionEvent event) {
@@ -255,34 +308,56 @@ public final class MessageMenu {
 
                 switch (action) {
                     case MotionEvent.ACTION_DOWN:
+                        dragging = false;
+                        pressed = maxScroll > 0 && isInsideMessage(x, y);
+                        pressedY = y;
+                        pressedScroll = scroll;
                         onText = canSelectText && isInsideMessage(x, y) && sendToText(event, x, y);
-                        if (!onText) {
+                        if (!onText && !pressed) {
                             close.run();
                         }
                         break;
                     case MotionEvent.ACTION_MOVE:
                         onText = onText && sendToText(event, x, y);
+                        if (pressed && !dragging && Math.abs(y - pressedY) > AndroidUtilities.touchSlop) {
+                            dragging = true;
+                            onText = false;
+                            selection.cancelTextSelectionRunnable();
+                            selection.onParentScrolled();
+                        }
+                        if (dragging) {
+                            scrollTo(pressedScroll + y - pressedY);
+                        }
                         break;
                     case MotionEvent.ACTION_UP:
                         if (onText) {
                             sendToText(event, x, y);
                             selection.selectWordNow();
                             content.invalidate();
+                        } else if (pressed && !dragging) {
+                            close.run();
                         }
-                        onText = false;
+                        finish();
                         break;
                     case MotionEvent.ACTION_CANCEL:
                         if (onText) {
                             sendToText(event, x, y);
                         }
-                        onText = false;
+                        finish();
                         break;
                 }
                 return true;
             }
 
+            private void finish() {
+                if (dragging && selection.isInSelectionMode()) {
+                    selection.stopScrolling();
+                }
+                onText = pressed = dragging = false;
+            }
+
             private boolean sendToText(MotionEvent event, float x, float y) {
-                return send(event, x - list.getLeft() - cell.getX(), y - shift - list.getY() - cell.getY(), cell::onMenuTextTouch);
+                return send(event, x - list.getLeft() - cell.getX(), y - shift - scroll - list.getY() - cell.getY(), cell::onMenuTextTouch);
             }
 
             private boolean send(MotionEvent event, float x, float y, Touch target) {
@@ -300,51 +375,46 @@ public final class MessageMenu {
     }
 
     private boolean isInsideMessage(float x, float y) {
-        return x >= left && x <= right && y >= top + shift && y <= bottom + shift;
+        return x >= left && x <= right && y >= top + shift + scroll && y <= bottom + shift + scroll;
     }
 
-    /** The icon goes to the end of the row, as on an iPhone, "Delete" is red, and a thin line parts the rows. */
-    public static void styleItem(ActionBarMenuSubItem item, boolean red, boolean line, Theme.ResourcesProvider colors) {
-        final boolean rtl = LocaleController.isRTL;
-        final int space = AndroidUtilities.dp(43);
+    /** The shape of an iPhone's menu, in dp. */
+    public static final int RADIUS = 26, MIN_WIDTH = 232;
 
-        final FrameLayout.LayoutParams icon = (FrameLayout.LayoutParams) item.imageView.getLayoutParams();
-        icon.gravity = Gravity.CENTER_VERTICAL | (rtl ? Gravity.LEFT : Gravity.RIGHT);
-        item.imageView.setLayoutParams(icon);
-        item.textView.setPadding(rtl ? space : 0, 0, rtl ? 0 : space, 0);
-        if (item.subtextView != null) {
-            item.subtextView.setPadding(rtl ? space : 0, 0, rtl ? 0 : space, 0);
-        }
-        if (red) {
-            item.setColorKeys(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
-        }
-        if (line) {
-            item.setForeground(new Line(Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, colors), 0.12f)));
-        }
+    /** More of the blurred chat shows through than in the normal menu. */
+    public static BlurredBackgroundProvider background(Theme.ResourcesProvider colors) {
+        return new BlurredBackgroundProviderBuilder(colors)
+            .setBackgroundColor((r, isDark) -> {
+                final int color = Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r);
+                return LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) ? Theme.multAlpha(color, isDark ? 0.7f : 0.6f) : color;
+            })
+            .setStrokeColorTop(0x66FFFFFF, 0x22FFFFFF)
+            .setStrokeColorBottom(0x33FFFFFF, 0x11FFFFFF)
+            .setShadowColor(0x26000000, 0)
+            .setShadowLayer(AndroidUtilities.dpf2(3.5f), 0, 0)
+            .setStrokeWidth(AndroidUtilities.dpf2(2 / 3f), AndroidUtilities.dpf2(2 / 3f))
+            .build();
     }
 
-    private static final class Line extends Drawable {
+    /** Lower rows with wider sides than those of the normal menu; the icon has the colour of the text and "Delete" is red. */
+    public static void styleItem(ActionBarMenuSubItem item, boolean red) {
+        final int color = red ? Theme.key_text_RedRegular : Theme.key_actionBarDefaultSubmenuItem;
+        item.setColorKeys(color, color);
+        item.setItemHeight(42);
+        item.setPadding(AndroidUtilities.dp(22), 0, AndroidUtilities.dp(22), 0);
+        item.updateSelectorBackground(false, false, RADIUS);
+    }
 
-        private final Paint paint = new Paint();
-
-        Line(int color) {
-            paint.setColor(color);
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            canvas.drawRect(getBounds().left, getBounds().bottom - 1, getBounds().right, getBounds().bottom, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {}
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter filter) {}
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
+    /** The thin line over "Select". */
+    public static View separator(Context context, Theme.ResourcesProvider colors) {
+        final Paint paint = new Paint();
+        paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, colors), 0.18f));
+        return new View(context) {
+            @Override
+            protected void onDraw(@NonNull Canvas canvas) {
+                final int side = AndroidUtilities.dp(18), y = getHeight() / 2;
+                canvas.drawRect(side, y, getWidth() - side, y + Math.max(1, AndroidUtilities.dp(0.66f)), paint);
+            }
+        };
     }
 }
