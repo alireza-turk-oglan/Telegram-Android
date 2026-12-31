@@ -591,7 +591,10 @@ public class MessageDrawable extends Drawable {
             return;
         }
         Rect bounds = getBounds();
-        if (paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
+        if (drawSharp && paintToUse == null && gradientShader == null && shadow && !isSelected && !isCrossfadeBackground && !isCompact()) {
+            drawSharpShadow(canvas);
+        }
+        if (!drawSharp && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
             Drawable background = getBackgroundDrawable();
             if (background != null) {
                 background.setBounds(bounds);
@@ -655,6 +658,23 @@ public class MessageDrawable extends Drawable {
             selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));
             canvas.drawPath(path, selectedPaint);
         }
+    }
+
+    /** While Shot draws at 4K on the main thread: bubbles are drawn as shapes, since the cached picture is as large as on the screen. */
+    public static boolean drawSharp;
+    private Paint sharpShadowPaint;
+
+    /** The bubble once more, a pixel lower and in the shadow's color, as in the cached picture. */
+    private void drawSharpShadow(Canvas canvas) {
+        if (sharpShadowPaint == null) {
+            sharpShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        }
+        final int color = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
+        sharpShadowPaint.setColor(ColorUtils.setAlphaComponent(color, 0x29 * alpha / 255));
+        canvas.save();
+        canvas.translate(0, 1);
+        draw(canvas, sharpShadowPaint);
+        canvas.restore();
     }
 
     public Path makePath() {

@@ -9,7 +9,8 @@ import org.telegram.messenger.ApplicationLoader;
 public enum ToolSettings {
 
     NUMERIC_ID("numericId"),
-    MUTUAL_CONTACTS("mutualContacts");
+    MUTUAL_CONTACTS("mutualContacts"),
+    MESSAGE_SHOT("messageShot");
 
     private final String key;
 

@@ -15,10 +15,11 @@ public class TgToolsActivity extends UniversalFragment {
 
     private static final int ID_NUMERIC_ID = 2;
     private static final int ID_MUTUAL_CONTACTS = 3;
+    private static final int ID_MESSAGE_SHOT = 4;
 
     /** What the settings row says under the title. */
     public static CharSequence settingsInfo() {
-        return Texts.pick("Numeric ID and mutual contacts", "آیدی عددی و مخاطب دوطرفه");
+        return Texts.pick("Numeric ID, mutual contacts and Shot", "آیدی عددی، مخاطب دوطرفه و Shot");
     }
 
     @Override
@@ -34,6 +35,11 @@ public class TgToolsActivity extends UniversalFragment {
         items.add(UItem.asShadow(Texts.pick(
             "The ID is in profiles, in the form that the Bot API uses. Tap it to copy. The sign with two arrows is for contacts who have you in their contacts too.",
             "آیدی در پروفایل‌ها و به شکلی است که Bot API استفاده می‌کند. برای کپی، رویش بزن. علامت دو فلش برای مخاطبی است که تو هم در مخاطبینش هستی.")));
+        items.add(UItem.asHeader(Texts.pick("Messages", "پیام‌ها")));
+        items.add(UItem.asCheck(ID_MESSAGE_SHOT, Texts.pick("Shot", "عکس از پیام (Shot)")).setChecked(ToolSettings.MESSAGE_SHOT.isOn()));
+        items.add(UItem.asShadow(Texts.pick(
+            "Turns one message or several selected ones into a 4K image, from the message menu or the bar of selected messages.",
+            "از یک پیام یا چند پیام انتخاب‌شده یک عکس 4K می‌سازد؛ از منوی پیام یا نوار پیام‌های انتخاب‌شده.")));
     }
 
     @Override
@@ -43,6 +49,9 @@ public class TgToolsActivity extends UniversalFragment {
             listView.adapter.update(true);
         } else if (item.id == ID_MUTUAL_CONTACTS) {
             ToolSettings.MUTUAL_CONTACTS.toggle();
+            listView.adapter.update(true);
+        } else if (item.id == ID_MESSAGE_SHOT) {
+            ToolSettings.MESSAGE_SHOT.toggle();
             listView.adapter.update(true);
         }
     }
