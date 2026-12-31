@@ -2,6 +2,7 @@ package org.alireza.tools;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
@@ -40,6 +41,9 @@ final class ShotWallpaper {
     private final Rect oldBounds = new Rect();
     /** The wallpaper's pattern drawn for the width of the picture, null when it is not here. */
     private Bitmap largePattern;
+    /** The whole wallpaper of a picture, small and blurred. */
+    private Bitmap blurred;
+    private final Paint blurredPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     ShotWallpaper(ChatActivity fragment) {
         this.fragment = fragment;
@@ -75,6 +79,20 @@ final class ShotWallpaper {
             }
             wallpaper.setBounds(oldBounds);
         }
+    }
+
+    /** The same in every size, since nothing in it is sharp. */
+    void drawBlurred(Canvas canvas, int width, int height, int screenHeight) {
+        final int w = Math.max(1, width / 6), h = Math.max(1, height / 6);
+        if (blurred == null || blurred.getWidth() != w || blurred.getHeight() != h) {
+            blurred = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            final Canvas small = new Canvas(blurred);
+            small.scale(w / (float) width, h / (float) height);
+            draw(small, width, height, screenHeight, false);
+            Utilities.stackBlurBitmap(blurred, 14);
+        }
+        oldBounds.set(0, 0, width, height);
+        canvas.drawBitmap(blurred, null, oldBounds, blurredPaint);
     }
 
     /** Runs with the large pattern in the chat's own wallpaper. */

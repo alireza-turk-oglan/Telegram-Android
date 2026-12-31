@@ -89,19 +89,28 @@ final class ShotSheet extends BottomSheet {
         final LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(scroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        addSwitch(content, Texts.pick("Background", "پس‌زمینه"), true, checked -> {
+        final TextCheckCell[] date = new TextCheckCell[1];
+        if (ShotView.canHaveMenu(messages)) {
+            addSwitch(content, Texts.pick("iPhone menu", "منوی آیفون"), false, true, checked -> {
+                options.menu = checked;
+                // There is no date over a held message.
+                date[0].setEnabled(!checked, null);
+                view.rebuild();
+            });
+        }
+        addSwitch(content, Texts.pick("Background", "پس‌زمینه"), true, true, checked -> {
             options.background = checked;
             view.invalidate();
         });
-        addSwitch(content, Texts.pick("Date", "تاریخ"), true, checked -> {
+        date[0] = addSwitch(content, Texts.pick("Date", "تاریخ"), true, true, checked -> {
             options.date = checked;
             view.rebuild();
         });
-        addSwitch(content, Texts.pick("Reactions", "ری‌اکشن‌ها"), true, checked -> {
+        addSwitch(content, Texts.pick("Reactions", "ری‌اکشن‌ها"), true, true, checked -> {
             options.reactions = checked;
             view.rebuild();
         });
-        addSwitch(content, Texts.pick("Badge next to the name", "نشان کنار اسم"), false, checked -> {
+        addSwitch(content, Texts.pick("Badge next to the name", "نشان کنار اسم"), true, false, checked -> {
             options.badge = checked;
             view.rebuild();
         });
@@ -137,9 +146,9 @@ final class ShotSheet extends BottomSheet {
         return a.getId() < 0 ? Integer.compare(b.getId(), a.getId()) : Integer.compare(a.getId(), b.getId());
     }
 
-    private void addSwitch(LinearLayout parent, String text, boolean divider, Utilities.Callback<Boolean> onChange) {
+    private TextCheckCell addSwitch(LinearLayout parent, String text, boolean on, boolean divider, Utilities.Callback<Boolean> onChange) {
         final TextCheckCell cell = new TextCheckCell(getContext(), resourcesProvider);
-        cell.setTextAndCheck(text, true, divider);
+        cell.setTextAndCheck(text, on, divider);
         cell.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), 2));
         cell.setOnClickListener(v -> {
             if (!busy) {
@@ -148,6 +157,7 @@ final class ShotSheet extends BottomSheet {
             }
         });
         parent.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
+        return cell;
     }
 
     /** Lays the messages out as wide as in the chat, and scales them to the width of the sheet. */

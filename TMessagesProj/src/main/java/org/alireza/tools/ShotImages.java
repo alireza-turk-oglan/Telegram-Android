@@ -57,6 +57,9 @@ final class ShotImages {
     void sharpen(ShotView view, float scale) {
         waiting.clear();
         view.forEachCell(cell -> sharpen(cell, scale, false));
+        for (ImageReceiver reaction : view.menuImages()) {
+            sharpen(reaction, scale, false);
+        }
     }
 
     /** The pictures on the chat's screen, until {@link #restore}. */

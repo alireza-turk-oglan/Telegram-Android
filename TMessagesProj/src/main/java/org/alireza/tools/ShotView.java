@@ -52,6 +52,8 @@ final class ShotView extends RecyclerListView {
         boolean date = true;
         boolean reactions = true;
         boolean badge = true;
+        /** As the message looks while it is held: over a blurred background, with reactions and a menu. */
+        boolean menu = false;
     }
 
     private static final class Row {
@@ -83,6 +85,9 @@ final class ShotView extends RecyclerListView {
     private final ArrayList<ChatMessageCell> reactionsAfter = new ArrayList<>();
     private final ArrayList<ChatMessageCell> timesAfter = new ArrayList<>();
     private boolean exporting;
+    /** Null until it is wanted for the first time. */
+    private ShotMenu menu;
+    private final Rect menuBounds = new Rect();
 
     ShotView(ChatActivity fragment, List<MessageObject> messages, ShotWallpaper wallpaper, Options options) {
         super(fragment.getParentActivity(), fragment.getResourceProvider());
@@ -94,7 +99,7 @@ final class ShotView extends RecyclerListView {
         this.sample = sampleCell(fragment);
         setItemAnimator(null);
         setClipToPadding(false);
-        setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(8));
+        updatePadding();
         setOverScrollMode(OVER_SCROLL_NEVER);
         setVerticalScrollBarEnabled(false);
         createRows();
@@ -105,11 +110,55 @@ final class ShotView extends RecyclerListView {
 
     /** For what {@link Options} changes in the messages; the background alone needs only a redraw. */
     void rebuild() {
+        if (options.menu && menu == null) {
+            menu = new ShotMenu(fragment, messages, this);
+            if (isAttachedToWindow()) {
+                menu.attach();
+            }
+        }
+        updatePadding();
         createRows();
         // New cells: an old one would animate to the new state.
         getRecycledViewPool().clear();
         setAdapter(new Adapter());
         requestLayout();
+    }
+
+    /** The reactions and the menu are in the padding. */
+    private void updatePadding() {
+        final int edge = AndroidUtilities.dp(8);
+        setPadding(0, options.menu ? menu.top() : edge, 0, options.menu ? menu.bottom() : edge);
+    }
+
+    /** One message, or one album. */
+    static boolean canHaveMenu(List<MessageObject> messages) {
+        final long group = messages.get(0).getGroupId();
+        for (MessageObject message : messages) {
+            if (messages.size() > 1 && (group == 0 || message.getGroupId() != group)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    List<ImageReceiver> menuImages() {
+        return options.menu ? menu.images() : new ArrayList<>();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (menu != null) {
+            menu.attach();
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (menu != null) {
+            menu.detach();
+        }
     }
 
     void forEachCell(CellAction action) {
@@ -146,7 +195,7 @@ final class ShotView extends RecyclerListView {
             final int date = original.messageOwner.date;
             calendar.setTimeInMillis(date * 1000L);
             final int newDay = calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR);
-            if (options.date && newDay != day) {
+            if (options.date && !options.menu && newDay != day) {
                 rows.add(new Row(null, date));
                 last = null;
             }
@@ -196,6 +245,10 @@ final class ShotView extends RecyclerListView {
         if (!options.reactions && owner != message.messageOwner) {
             owner.reactions = null;
         }
+        if (options.menu && owner != message.messageOwner) {
+            // The held message has no buttons under it.
+            owner.reply_markup = null;
+        }
         final MessagesController controller = MessagesController.getInstance(message.currentAccount);
         final MessageObject copy = new MessageObject(message.currentAccount, owner, message.replyMessageObject,
             controller.getUsers(), controller.getChats(), null, null, true, true, 0, false, false, message.isSaved);
@@ -241,6 +294,7 @@ final class ShotView extends RecyclerListView {
         cell.isSideMenuEnabled = false;
         cell.hideAuthorBadges = !options.badge;
         cell.setFullyDraw(true);
+        cell.setDrawOnlyBubble(options.menu);
         return cell;
     }
 
@@ -393,13 +447,31 @@ final class ShotView extends RecyclerListView {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (options.background) {
+        if (options.background && options.menu) {
+            wallpaper.drawBlurred(canvas, getWidth(), getHeight(), screenHeight());
+        } else if (options.background) {
             wallpaper.draw(canvas, getWidth(), getHeight(), screenHeight(), exporting);
         }
         drawAlbumBubbles(canvas);
         super.dispatchDraw(canvas);
         drawAlbumTexts(canvas);
         drawAvatars(canvas);
+        if (options.menu) {
+            drawMenu(canvas);
+        }
+    }
+
+    private void drawMenu(Canvas canvas) {
+        menuBounds.set(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        forEachCell(cell -> {
+            menuBounds.left = Math.min(menuBounds.left, cell.getLeft() + cell.getBackgroundDrawableLeft());
+            menuBounds.right = Math.max(menuBounds.right, cell.getLeft() + cell.getBackgroundDrawableRight());
+            menuBounds.top = Math.min(menuBounds.top, cell.getTop() + cell.getPaddingTop());
+            menuBounds.bottom = Math.max(menuBounds.bottom, cell.getBottom());
+        });
+        if (menuBounds.left < menuBounds.right) {
+            menu.draw(canvas, menuBounds, getWidth(), options.background);
+        }
     }
 
     private void drawAlbumBubbles(Canvas canvas) {
