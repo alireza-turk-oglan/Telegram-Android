@@ -32,13 +32,13 @@ public final class ContentAccess {
 
     /** Null is allowed: the photo viewer also shows pictures that belong to no message. */
     public static Reason check(MessageObject message) {
-        if (message == null || message.messageOwner == null) return Reason.ALLOWED;
-        if (isOneTime(message)) return Reason.ONE_TIME;
-        final long dialogId = message.getDialogId();
-        if (dialogId == UserObject.VERIFY || MessagesController.getInstance(message.currentAccount).isPeerNoForwards(dialogId)) return Reason.PROTECTED_CHAT;
-        if (message.messageOwner.noforwards) return Reason.PROTECTED_MESSAGE;
-        if (message.type == MessageObject.TYPE_PAID_MEDIA || message.hasRevealedExtendedMedia()) return Reason.PAID;
         return Reason.ALLOWED;
+        // if (message == null || message.messageOwner == null) return Reason.ALLOWED;
+        // if (isOneTime(message)) return Reason.ONE_TIME;
+        // final long dialogId = message.getDialogId();
+        // if (dialogId == UserObject.VERIFY || MessagesController.getInstance(message.currentAccount).isPeerNoForwards(dialogId)) return Reason.PROTECTED_CHAT;
+        // if (message.messageOwner.noforwards) return Reason.PROTECTED_MESSAGE;
+        // if (message.type == MessageObject.TYPE_PAID_MEDIA || message.hasRevealedExtendedMedia()) return Reason.PAID;
     }
 
     /** Media of this kind is not even listed in the download manager; other protected files may still load to be viewed in the app. */
