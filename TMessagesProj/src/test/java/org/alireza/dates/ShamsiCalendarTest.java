@@ -97,8 +97,18 @@ public class ShamsiCalendarTest {
         assertEquals("yyyy/MM/dd", ShamsiDateFormat.shamsiPattern("dd.MM.yy"));
         assertEquals("MM/dd", ShamsiDateFormat.shamsiPattern("dd.MM"));
         assertEquals("dd MMM yyyy", ShamsiDateFormat.shamsiPattern("dd MMM yyyy"));
-        assertEquals("d 'Dey' yyyy", ShamsiDateFormat.withMonthName("d MMMM yyyy", "Dey"));
-        assertEquals("'on Mars'd 'Dey' MM", ShamsiDateFormat.withMonthName("'on Mars'd LLL MM", "Dey"));
-        assertEquals("'onDeyat' HH", ShamsiDateFormat.withMonthName("'on'MMM'at' HH", "Dey"));
+        assertEquals("d 'Dey' yyyy", ShamsiDateFormat.withNames("d MMMM yyyy", "Dey", "Jomeh"));
+        assertEquals("'on Mars'd 'Dey' MM", ShamsiDateFormat.withNames("'on Mars'd LLL MM", "Dey", "Jomeh"));
+        assertEquals("'onDeyat' HH", ShamsiDateFormat.withNames("'on'MMM'at' HH", "Dey", "Jomeh"));
+        assertEquals("'Jomeh', d 'Dey'", ShamsiDateFormat.withNames("EEE, d MMM", "Dey", "Jomeh"));
+        assertEquals("'JomehDey'", ShamsiDateFormat.withNames("EEEEMMM", "Dey", "Jomeh"));
+    }
+
+    @Test
+    public void namesTheDaysOfWeek() {
+        assertEquals("Chaharshanbe", ShamsiDates.weekdayName(Calendar.WEDNESDAY, false));
+        assertEquals("چهارشنبه", ShamsiDates.weekdayName(Calendar.WEDNESDAY, true));
+        assertEquals("شنبه", ShamsiDates.weekdayName(Calendar.SATURDAY, true));
+        assertEquals("جمعه", ShamsiDates.weekdayName(Calendar.FRIDAY, true));
     }
 }

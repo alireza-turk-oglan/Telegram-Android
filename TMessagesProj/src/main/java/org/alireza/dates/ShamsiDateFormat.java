@@ -11,15 +11,15 @@ import java.util.Locale;
 public final class ShamsiDateFormat extends FastDateFormat {
 
     private final String shamsiPattern;
-    /** By language and month, since the name of the month is a plain text in the pattern. */
-    private final FastDateFormat[][] byMonth = new FastDateFormat[2][12];
+    /** By language, and by month and day of week, since their names are plain texts in the pattern. */
+    private final FastDateFormat[][] byNames = new FastDateFormat[2][12 * 7];
 
     private ShamsiDateFormat(FastDateFormat original) {
         super(original.getPattern(), original.getTimeZone(), original.getLocale());
         shamsiPattern = shamsiPattern(original.getPattern());
     }
 
-    /** The format itself if it has no date in it, only a time or a day of week. */
+    /** The format itself if it has no date in it, only a time. */
     public static FastDateFormat of(FastDateFormat format) {
         return hasDate(format.getPattern()) ? new ShamsiDateFormat(format) : format;
     }
@@ -31,7 +31,7 @@ public final class ShamsiDateFormat extends FastDateFormat {
     // Patterns
 
     private static boolean hasDate(String pattern) {
-        return !letters(pattern).replaceAll("[^yMLdD]", "").isEmpty();
+        return !letters(pattern).replaceAll("[^yMLdDE]", "").isEmpty();
     }
 
     /** The pattern without its quoted texts. */
@@ -47,8 +47,8 @@ public final class ShamsiDateFormat extends FastDateFormat {
         return pattern;
     }
 
-    /** Puts the name in the place of every MMM, MMMM, LLL and LLLL, outside of quotes. */
-    static String withMonthName(String pattern, String name) {
+    /** Puts the name of the month in the place of every MMM, MMMM, LLL and LLLL, and of the day of week in that of E to EEEE, outside of quotes. */
+    static String withNames(String pattern, String month, String weekday) {
         final StringBuilder out = new StringBuilder();
         boolean quoted = false;
         boolean afterName = false;
@@ -63,17 +63,17 @@ public final class ShamsiDateFormat extends FastDateFormat {
                     i = end;
                     continue;
                 }
-            } else if (!quoted && (c == 'M' || c == 'L')) {
+            } else if (!quoted && (c == 'M' || c == 'L' || c == 'E')) {
                 while (end < pattern.length() && pattern.charAt(end) == c) {
                     end++;
                 }
-                if (end - i >= 3) {
+                if (c == 'E' || end - i >= 3) {
                     if (out.length() > 0 && out.charAt(out.length() - 1) == '\'') {
                         out.setLength(out.length() - 1);
                     } else {
                         out.append('\'');
                     }
-                    out.append(name).append('\'');
+                    out.append(c == 'E' ? weekday : month).append('\'');
                     afterName = true;
                     i = end;
                     continue;
@@ -89,11 +89,14 @@ public final class ShamsiDateFormat extends FastDateFormat {
     private String shamsi(ShamsiCalendar calendar) {
         final boolean persian = ShamsiDates.inPersian();
         final int month = calendar.get(Calendar.MONTH);
-        final FastDateFormat[] formats = byMonth[persian ? 1 : 0];
-        FastDateFormat format = formats[month];
+        final int weekday = calendar.get(Calendar.DAY_OF_WEEK);
+        final FastDateFormat[] formats = byNames[persian ? 1 : 0];
+        final int index = month * 7 + weekday - 1;
+        FastDateFormat format = formats[index];
         if (format == null) {
-            format = FastDateFormat.getInstance(withMonthName(shamsiPattern, ShamsiDates.monthName(month, persian)), getTimeZone(), getLocale());
-            formats[month] = format;
+            final String pattern = withNames(shamsiPattern, ShamsiDates.monthName(month, persian), ShamsiDates.weekdayName(weekday, persian));
+            format = FastDateFormat.getInstance(pattern, getTimeZone(), getLocale());
+            formats[index] = format;
         }
         return format.format(calendar);
     }

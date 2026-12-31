@@ -52,7 +52,7 @@ public class LegendSignatureView extends FrameLayout {
     public ImageView chevron;
     private RadialProgressView progressView;
 
-    SimpleDateFormat format = new SimpleDateFormat("E, ");
+    FastDateFormat format = ShamsiDateFormat.of("E, ");
     FastDateFormat format2 = ShamsiDateFormat.of("MMM dd");
     FastDateFormat format3 = ShamsiDateFormat.of("d MMM yyyy");
     FastDateFormat format4 = ShamsiDateFormat.of("d MMM");

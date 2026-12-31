@@ -20,6 +20,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -270,7 +271,7 @@ public class ProfileHoursCell extends LinearLayout {
                 if (i == 0) {
                     labelText[i].setText(getString(R.string.BusinessHoursProfile));
                 } else {
-                    String dayName = DayOfWeek.values()[weekday].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale());
+                    String dayName = ShamsiDates.weekdayName(weekday, DayOfWeek.values()[weekday].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale()));
                     dayName = dayName.substring(0, 1).toUpperCase() + dayName.substring(1);
                     labelText[i].setText(dayName);
 

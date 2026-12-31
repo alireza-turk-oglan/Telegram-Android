@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
@@ -338,7 +339,7 @@ public class OpeningHoursActivity extends BaseFragment implements NotificationCe
         }
         for (int i = 0; i < days.length; ++i) {
             ArrayList<OpeningHoursActivity.Period> periods = days[i];
-            String day = DayOfWeek.values()[i].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale());
+            String day = ShamsiDates.weekdayName(i, DayOfWeek.values()[i].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale()));
             day = day.substring(0, 1).toUpperCase() + day.substring(1);
             sb.append(day).append(": ");
             if (OpeningHoursActivity.isFull(periods)) {
@@ -527,7 +528,7 @@ public class OpeningHoursActivity extends BaseFragment implements NotificationCe
                 if (value[i] == null) {
                     value[i] = new ArrayList<>();
                 }
-                String day = DayOfWeek.values()[i].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale());
+                String day = ShamsiDates.weekdayName(i, DayOfWeek.values()[i].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale()));
                 day = day.substring(0, 1).toUpperCase() + day.substring(1);
                 items.add(UItem.asButtonCheck(i, day, getPeriodsValue(value[i])).setChecked(!value[i].isEmpty()));
             }

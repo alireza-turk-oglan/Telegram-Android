@@ -23,6 +23,12 @@ public final class ShamsiDates {
         "Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar", "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand"
     };
 
+    /** From Saturday, the first day of the week. */
+    private static final String[] PERSIAN_WEEK = {"شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"};
+    private static final String[] LATIN_WEEK = {"Shanbe", "Yekshanbe", "Doshanbe", "Seshanbe", "Chaharshanbe", "Panjshanbe", "Jomeh"};
+    private static final String[] PERSIAN_WEEK_SHORT = {"ش", "ی", "د", "س", "چ", "پ", "ج"};
+    private static final String[] LATIN_WEEK_SHORT = {"Sh", "Ye", "Do", "Se", "Ch", "Pa", "Jo"};
+
     private static final Pattern YEAR_FIRST = Pattern.compile("^([0-9]{4})([./\\- ])([0-9]{1,2})\\2([0-9]{1,2})$");
 
     private ShamsiDates() {}
@@ -81,9 +87,19 @@ public final class ShamsiDates {
         return isOn() ? dayOfWeek % 7 : (dayOfWeek + 5) % 7;
     }
 
-    /** Puts the names of the days, given from Monday, in the order of {@link #weekColumn}. */
+    /** @param dayOfWeek as in Calendar.DAY_OF_WEEK */
+    static String weekdayName(int dayOfWeek, boolean persian) {
+        return (persian ? PERSIAN_WEEK : LATIN_WEEK)[dayOfWeek % 7];
+    }
+
+    /** @param fromMonday the day of week, from 0 for Monday */
+    public static String weekdayName(int fromMonday, String gregorian) {
+        return isOn() ? weekdayName((fromMonday + 1) % 7 + 1, inPersian()) : gregorian;
+    }
+
+    /** The heads of the columns of a month view, in the order of {@link #weekColumn}; Telegram's own are given from Monday. */
     public static String[] weekFromMonday(String... days) {
-        return isOn() ? new String[]{days[5], days[6], days[0], days[1], days[2], days[3], days[4]} : days;
+        return isOn() ? (inPersian() ? PERSIAN_WEEK_SHORT : LATIN_WEEK_SHORT) : days;
     }
 
     // Birthdays: Telegram keeps them in the Gregorian calendar, with or without a year
