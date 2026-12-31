@@ -21,7 +21,7 @@ public class TgToolsActivity extends UniversalFragment {
 
     /** What the settings row says under the title. */
     public static CharSequence settingsInfo() {
-        return Texts.pick("Numeric ID, mutual contacts, Shot and Shamsi dates", "آیدی عددی، مخاطب دوطرفه، Shot و تاریخ شمسی");
+        return Texts.pick("Numeric ID, mutual contacts, Shot and Shamsi dates", "آیدی عددی، مخاطب دوطرفه، عکس از پیام و تاریخ شمسی");
     }
 
     @Override
