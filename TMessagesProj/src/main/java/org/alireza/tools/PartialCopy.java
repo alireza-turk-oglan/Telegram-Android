@@ -26,16 +26,17 @@ public final class PartialCopy {
     private PartialCopy() {}
 
     /** Goes after Telegram's "Copy", which marks a message with a text, when {@link ContentAccess} allows copying. */
-    public static void addOption(MessageObject message, MessageObject.GroupedMessages group,
-                                 ArrayList<Integer> icons, ArrayList<CharSequence> items, ArrayList<Integer> options) {
-        final int copy = options.indexOf(ChatActivity.OPTION_COPY);
-        if (copy < 0 || message == null || !ContentAccess.isAllowed(message) || message.isDice() || message.messageOwner.action != null
+    public static void addOption(MessageObject message, MessageObject.GroupedMessages group, ArrayList<Integer> icons, ArrayList<CharSequence> items, ArrayList<Integer> options) {
+        if (message == null || message.messageOwner == null
+            || !ContentAccess.isAllowed(message) || message.isDice() || message.messageOwner.action != null
             || text(message, group).length() < 2) {
             return;
         }
-        icons.add(copy + 1, R.drawable.msg_select);
-        items.add(copy + 1, title());
-        options.add(copy + 1, OPTION);
+        final int copy = options.indexOf(ChatActivity.OPTION_COPY);
+        final int index = copy >= 0 ? copy + 1 : Math.min(2, options.size());
+        icons.add(index, R.drawable.msg_select);
+        items.add(index, title());
+        options.add(index, OPTION);
     }
 
     /** Does nothing for other options. */
