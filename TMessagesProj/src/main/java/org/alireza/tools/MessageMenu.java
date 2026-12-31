@@ -8,18 +8,25 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.alireza.downloads.DownloadMenu;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
+import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Cells.TextSelectionHelper;
+import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.ChatScrimPopupContainerLayout;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 
@@ -201,7 +208,8 @@ public final class MessageMenu {
     private boolean isOnMenu(float x, float y) {
         for (int i = 0; i < window.getChildCount(); i++) {
             final View child = window.getChildAt(i);
-            if (child == reactions && reactionsHidden) {
+            // They are also faded out while a second page of the menu is open.
+            if (child == reactions && (reactionsHidden || child.getAlpha() < 0.5f)) {
                 continue;
             }
             if (x >= child.getX() && x < child.getX() + child.getWidth() && y >= child.getY() && y < child.getY() + child.getHeight()) {
@@ -380,6 +388,7 @@ public final class MessageMenu {
 
     /** The shape of an iPhone's menu, in dp. */
     public static final int RADIUS = 26, MIN_WIDTH = 232;
+    private static final int MORE_WIDTH = 248;
 
     /** More of the blurred chat shows through than in the normal menu. */
     public static BlurredBackgroundProvider background(Theme.ResourcesProvider colors) {
@@ -403,6 +412,92 @@ public final class MessageMenu {
         item.setItemHeight(42);
         item.setPadding(AndroidUtilities.dp(22), 0, AndroidUtilities.dp(22), 0);
         item.updateSelectorBackground(false, false, RADIUS);
+    }
+
+    /** With more rows than this the menu pushes the message off the screen. */
+    private static final int MAX_ROWS = 7;
+
+    /** The rows that go to the page behind "More" when the menu is long: our own tools and the ones that are used less. */
+    public static boolean isForMorePage(int option) {
+        switch (option) {
+            case PartialCopy.OPTION:
+            case MessageShot.OPTION:
+            case DownloadMenu.OPTION_DOWNLOAD:
+            case DownloadMenu.OPTION_PAUSE:
+            case ChatActivity.OPTION_COPY_LINK:
+            case ChatActivity.OPTION_PIN:
+            case ChatActivity.OPTION_UNPIN:
+            case ChatActivity.OPTION_REPORT_CHAT:
+            case ChatActivity.OPTION_SHARE:
+            case ChatActivity.OPTION_SAVE_TO_GALLERY:
+            case ChatActivity.OPTION_SAVE_TO_GALLERY2:
+            case ChatActivity.OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC:
+            case ChatActivity.OPTION_ADD_TO_GIFS:
+            case ChatActivity.OPTION_ADD_TO_STICKERS_OR_MASKS:
+            case ChatActivity.OPTION_VIEW_REPLIES_OR_THREAD:
+            case ChatActivity.OPTION_VIEW_IN_TOPIC:
+            case ChatActivity.OPTION_STATISTICS:
+            case ChatActivity.OPTION_VIEW_STATISTICS:
+            case ChatActivity.OPTION_FACT_CHECK:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public static boolean needsMorePage(List<Integer> options) {
+        int moved = 0;
+        for (int option : options) {
+            if (isForMorePage(option)) {
+                moved++;
+            }
+        }
+        return options.size() > MAX_ROWS && moved > 1;
+    }
+
+    /** "More" is over "Delete", or else over "Select". Without both it is over the last row that stays. */
+    public static int getMoreRowIndex(List<Integer> options) {
+        int index = options.indexOf(ChatActivity.OPTION_DELETE);
+        if (index < 0) {
+            index = options.indexOf(OPTION_SELECT);
+        }
+        for (int i = options.size() - 1; index < 0 && i >= 0; i--) {
+            if (!isForMorePage(options.get(i))) {
+                index = i;
+            }
+        }
+        return Math.max(index, 0);
+    }
+
+    /** The second page of the menu, with its "Back" row. */
+    public static LinearLayout addMorePage(ActionBarPopupWindow.ActionBarPopupWindowLayout menu, Theme.ResourcesProvider colors) {
+        final Context context = menu.getContext();
+        final LinearLayout page = new LinearLayout(context);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(8));
+
+        final ActionBarMenuSubItem back = new ActionBarMenuSubItem(context, false, false, colors);
+        back.setTextAndIcon(LocaleController.getString(R.string.Back), R.drawable.msg_arrow_back);
+        styleItem(back, false);
+        back.setOnClickListener(v -> menu.getSwipeBack().closeForeground());
+        page.addView(back);
+        page.addView(separator(context, colors), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 17));
+
+        final ScrollView scroll = new ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(page, new ScrollView.LayoutParams(AndroidUtilities.dp(MORE_WIDTH), ScrollView.LayoutParams.WRAP_CONTENT));
+        page.setTag(menu.addViewToSwipeBack(scroll));
+        // The pages are on glass: one fades into the other.
+        menu.getSwipeBack().setForegroundOnGlass(true);
+        return page;
+    }
+
+    public static ActionBarMenuSubItem createMoreRow(ActionBarPopupWindow.ActionBarPopupWindowLayout menu, LinearLayout page, Theme.ResourcesProvider colors) {
+        final ActionBarMenuSubItem more = new ActionBarMenuSubItem(menu.getContext(), false, false, colors);
+        more.setTextAndIcon(Texts.pick("More", "بیشتر"), R.drawable.ic_ab_other);
+        styleItem(more, false);
+        more.setOnClickListener(v -> menu.getSwipeBack().openForeground((Integer) page.getTag()));
+        return more;
     }
 
     /** The thin line over "Select". */

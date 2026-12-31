@@ -33250,11 +33250,13 @@ public class ChatActivity extends BaseFragment implements
             final boolean isReactionsAvailableFinal = !suggestEdit && isReactionsAvailable;
 
             int flags = 0;
-            if (isReactionsViewAvailable || showMessageSeen || showSponsorInfo) {
+            final boolean hasMorePage = iosMenu && org.alireza.tools.MessageMenu.needsMorePage(options);
+            if (isReactionsViewAvailable || showMessageSeen || showSponsorInfo || hasMorePage) {
                 flags |= ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK;
             }
 
             ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert4, themeDelegate, flags);
+            final LinearLayout morePage = hasMorePage ? org.alireza.tools.MessageMenu.addMorePage(popupLayout, themeDelegate) : null;
             popupLayout.setMinimumWidth(AndroidUtilities.dp(200));
             Rect backgroundPaddings = new Rect();
             Drawable shadowDrawable = getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
@@ -34070,6 +34072,9 @@ public class ChatActivity extends BaseFragment implements
                     scrimPopupWindowItems[a] = cell;
                     if (iosMenu) {
                         org.alireza.tools.MessageMenu.styleItem(cell, option == OPTION_DELETE);
+                        if (morePage != null && a == org.alireza.tools.MessageMenu.getMoreRowIndex(options)) {
+                            popupLayout.addView(org.alireza.tools.MessageMenu.createMoreRow(popupLayout, morePage, themeDelegate));
+                        }
                         if (option == org.alireza.tools.MessageMenu.OPTION_SELECT && a > 0) {
                             popupLayout.addView(org.alireza.tools.MessageMenu.separator(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 17));
                         }
@@ -34077,7 +34082,11 @@ public class ChatActivity extends BaseFragment implements
                     if (option == OPTION_REMOVE_ADS) {
                         popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                     }
-                    popupLayout.addView(cell);
+                    if (morePage != null && org.alireza.tools.MessageMenu.isForMorePage(option)) {
+                        morePage.addView(cell);
+                    } else {
+                        popupLayout.addView(cell);
+                    }
                     final int i = a;
                     cell.setOnClickListener(v1 -> {
                         if (selectedObject == null || i >= options.size()) {
@@ -34520,7 +34529,11 @@ public class ChatActivity extends BaseFragment implements
                         }
 
                         if (stickerSets.size() > 0 && !getMessagesController().premiumFeaturesBlocked()) {
-                            popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                            if (morePage != null) {
+                                morePage.addView(org.alireza.tools.MessageMenu.separator(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 17));
+                            } else {
+                                popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                            }
 
                             View button = new MessageContainsEmojiButton(currentAccount, contentView.getContext(), themeDelegate, stickerSets, MessageContainsEmojiButton.EMOJI_TYPE);
                             button.setOnClickListener(e -> {
@@ -34536,7 +34549,12 @@ public class ChatActivity extends BaseFragment implements
                                 closeMenu(false);
                                 showDialog(alert);
                             });
-                            popupLayout.addView(button, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                            if (morePage != null) {
+                                morePage.addView(button, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                            } else {
+                                // its text would make the whole menu as wide as the screen
+                                popupLayout.addView(button, LayoutHelper.createLinear(iosMenu ? org.alireza.tools.MessageMenu.MIN_WIDTH - 16 : LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                            }
                             popupLayout.precalculateHeight();
                         }
                     }
