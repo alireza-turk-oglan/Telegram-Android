@@ -125,6 +125,12 @@ public final class AppUpdater {
         }
         busy = true;
         checkedSinceStart = true;
+        // The buttons that have no progress of their own.
+        final AlertDialog loading = force && progress == null ? new AlertDialog(activity, AlertDialog.ALERT_TYPE_SPINNER) : null;
+        if (loading != null) {
+            loading.setCanCancel(false);
+            loading.showDelayed(300);
+        }
         Utilities.globalQueue.postRunnable(() -> {
             Update update = null;
             boolean failed = false;
@@ -140,6 +146,9 @@ public final class AppUpdater {
                 busy = false;
                 if (progress != null) {
                     progress.end();
+                }
+                if (loading != null) {
+                    loading.dismiss();
                 }
                 final boolean newer = found != null && found.build > BuildConfig.BUILD_NUMBER;
                 final boolean offered = newer && prefs().getInt(KEY_OFFERED_BUILD, 0) == found.build;

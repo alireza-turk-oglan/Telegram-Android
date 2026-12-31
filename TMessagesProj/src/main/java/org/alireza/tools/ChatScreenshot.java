@@ -21,6 +21,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.MessageDrawable;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.ChatActivity;
@@ -49,6 +50,8 @@ public final class ChatScreenshot {
     private final ChatActivity fragment;
     private final ShotWallpaper wallpaper;
     private final ShotImages images = new ShotImages();
+    /** In a window of its own, so it isn't in the picture. It also keeps the chat from being scrolled meanwhile. */
+    private AlertDialog loading;
 
     private ChatScreenshot(ChatActivity fragment) {
         this.fragment = fragment;
@@ -75,9 +78,12 @@ public final class ChatScreenshot {
     private void prepare() {
         final View screen = fragment.contentView;
         if (!isOpen() || screen.getWidth() <= 0 || screen.getHeight() <= 0) {
-            busy = false;
+            stopWaiting();
             return;
         }
+        loading = new AlertDialog(fragment.getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER, fragment.getResourceProvider());
+        loading.setCanCancel(false);
+        loading.show();
         final float scale = Math.max(1f, ShotFile.scale(screen.getWidth(), screen.getHeight()));
         final boolean[] patternReady = new boolean[1];
         wallpaper.loadLargePattern(Math.round(screen.getWidth() * scale), () -> patternReady[0] = true);
@@ -93,7 +99,7 @@ public final class ChatScreenshot {
         Bitmap bitmap = null;
         try {
             if (!isOpen() || !isAllowed()) {
-                busy = false;
+                stopWaiting();
                 return;
             }
             images.finishFades();
@@ -113,8 +119,16 @@ public final class ChatScreenshot {
         });
     }
 
-    private void finish(File file) {
+    private void stopWaiting() {
         busy = false;
+        if (loading != null) {
+            loading.dismiss();
+            loading = null;
+        }
+    }
+
+    private void finish(File file) {
+        stopWaiting();
         if (isOpen() && (file == null || !ShotFile.save(fragment, file))) {
             BulletinFactory.of(fragment).createErrorBulletin(ShotFile.failed()).show();
         }
