@@ -8,11 +8,12 @@ import androidx.core.graphics.ColorUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.alireza.dates.ShamsiDateFormat;
+import org.telegram.messenger.time.FastDateFormat;
 import org.telegram.messenger.SegmentTree;
 import org.telegram.ui.ActionBar.ThemeColors;
 import org.telegram.ui.Stars.StarsController;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Locale;
@@ -145,13 +146,13 @@ public class ChartData {
 
 
         daysLookup = new String[(int) ((end - start) / timeStep) + 10];
-        SimpleDateFormat formatter;
+        FastDateFormat formatter;
         if (timeStep == 1) {
             formatter = null;
         } else if (timeStep < 86400000L) {
-            formatter = new SimpleDateFormat("HH:mm");
+            formatter = ShamsiDateFormat.of("HH:mm");
         } else {
-            formatter = new SimpleDateFormat("MMM d");
+            formatter = ShamsiDateFormat.of("MMM d");
         }
 
         for (int i = 0; i < daysLookup.length; i++) {

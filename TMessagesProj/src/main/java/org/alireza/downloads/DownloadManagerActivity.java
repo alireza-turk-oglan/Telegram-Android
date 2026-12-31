@@ -437,7 +437,7 @@ public class DownloadManagerActivity extends UniversalFragment implements Notifi
             this.finished = finished;
             final String name = message.getDocumentName();
             nameView.setText(TextUtils.isEmpty(name) ? DownloadTexts.file() : name);
-            origin = " • " + DownloadDates.format(message.messageOwner.date) + " • "
+            origin = " • " + LocaleController.formatDateTime(message.messageOwner.date, false) + " • "
                 + BidiFormatter.getInstance(LocaleController.isRTL).unicodeWrap(DialogObject.getName(message.currentAccount, message.getDialogId()));
             setThumb();
             secondButton.setImageResource(finished ? R.drawable.downloads_folder : R.drawable.downloads_cancel);

@@ -18,6 +18,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.alireza.dates.ShamsiDateFormat;
+import org.telegram.messenger.time.FastDateFormat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BillingController;
 import org.telegram.messenger.LocaleController;
@@ -51,9 +53,9 @@ public class LegendSignatureView extends FrameLayout {
     private RadialProgressView progressView;
 
     SimpleDateFormat format = new SimpleDateFormat("E, ");
-    SimpleDateFormat format2 = new SimpleDateFormat("MMM dd");
-    SimpleDateFormat format3 =  new SimpleDateFormat("d MMM yyyy");
-    SimpleDateFormat format4 =  new SimpleDateFormat("d MMM");
+    FastDateFormat format2 = ShamsiDateFormat.of("MMM dd");
+    FastDateFormat format3 = ShamsiDateFormat.of("d MMM yyyy");
+    FastDateFormat format4 = ShamsiDateFormat.of("d MMM");
     SimpleDateFormat hourFormat = new SimpleDateFormat(" HH:mm");
 
     public boolean useWeek;

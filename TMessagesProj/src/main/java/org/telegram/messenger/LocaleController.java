@@ -38,6 +38,8 @@ import androidx.annotation.StringRes;
 
 import org.telegram.utils.localization.Localization;
 import org.telegram.localization.LocalizationUtils;
+import org.alireza.dates.ShamsiDateFormat;
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.time.FastDateFormat;
 import org.telegram.tgnet.Vector;
 import org.telegram.ui.Components.TypefaceSpan;
@@ -2115,7 +2117,7 @@ public class LocaleController {
 
     public static String formatDateChat(long date, boolean checkYear) {
         try {
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ShamsiDates.calendar();
             calendar.setTimeInMillis(System.currentTimeMillis());
             int currentYear = calendar.get(Calendar.YEAR);
             date *= 1000;
@@ -2136,7 +2138,7 @@ public class LocaleController {
     }
     public static String formatSmallDateChat(long date, boolean full) {
         try {
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ShamsiDates.calendar();
             calendar.setTimeInMillis(System.currentTimeMillis());
             int currentYear = calendar.get(Calendar.YEAR);
             date *= 1000;
@@ -2688,7 +2690,7 @@ public class LocaleController {
             format = defaultFormat;
             formatter = FastDateFormat.getInstance(format, locale);
         }
-        return formatter;
+        return ShamsiDateFormat.of(formatter);
     }
 
     public void recreateFormatters() {
@@ -2741,7 +2743,7 @@ public class LocaleController {
     }
 
     public static String formatStartsTime(long date, int type, boolean needToday) {
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         calendar.setTimeInMillis(System.currentTimeMillis());
         int currentYear = calendar.get(Calendar.YEAR);
         int currentDay = calendar.get(Calendar.DAY_OF_YEAR);
@@ -2779,7 +2781,7 @@ public class LocaleController {
     public static String formatYearMonthDay(long date, boolean alwaysShowYear) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ShamsiDates.calendar();
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
             int dateYear = rightNow.get(Calendar.YEAR);
@@ -2801,9 +2803,9 @@ public class LocaleController {
                     LocaleController.getString(R.string.December)
             };
             if (year == dateYear && !alwaysShowYear) {
-                return months[month] + " " + day;
+                return ShamsiDates.monthName(month, months[month]) + " " + day;
             } else {
-                return months[month] + " " + day + ", " + dateYear;
+                return ShamsiDates.monthName(month, months[month]) + " " + day + ", " + dateYear;
             }
         } catch (Exception e) {
             FileLog.e(e);
@@ -2814,7 +2816,7 @@ public class LocaleController {
     public static String formatYearMont(long date, boolean alwaysShowYear) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ShamsiDates.calendar();
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
             int dateYear = rightNow.get(Calendar.YEAR);
@@ -2835,9 +2837,9 @@ public class LocaleController {
                     LocaleController.getString(R.string.December)
             };
             if (year == dateYear && !alwaysShowYear) {
-                return months[month];
+                return ShamsiDates.monthName(month, months[month]);
             } else {
-                return months[month] + " " + dateYear;
+                return ShamsiDates.monthName(month, months[month]) + " " + dateYear;
             }
         } catch (Exception e) {
             FileLog.e(e);
@@ -2848,7 +2850,7 @@ public class LocaleController {
     public static String formatDateForBan(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ShamsiDates.calendar();
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
             int dateYear = rightNow.get(Calendar.YEAR);

@@ -50,6 +50,7 @@ import androidx.annotation.NonNull;
 import androidx.collection.LongSparseArray;
 import androidx.core.graphics.ColorUtils;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.ringtone.RingtoneDataStore;
@@ -2119,7 +2120,7 @@ public class MessageObject {
         int dateMonth = rightNow.get(Calendar.MONTH);
         dateKey = String.format("%d_%02d_%02d", dateYear, dateMonth, dateDay);
         dateKeyInt = dateYear + 10000 * dateMonth + 10000 * 100 * dateDay;
-        monthKey = String.format("%d_%02d", dateYear, dateMonth);
+        monthKey = ShamsiDates.monthKey(rightNow.getTimeInMillis());
 
         createMessageSendInfo();
         generateCaption();
@@ -2391,7 +2392,7 @@ public class MessageObject {
         int dateMonth = rightNow.get(Calendar.MONTH);
         dateKey = String.format("%d_%02d_%02d", dateYear, dateMonth, dateDay);
         dateKeyInt = dateYear + 1000 * dateMonth + 1000 * 100 * dateDay;
-        monthKey = String.format("%d_%02d", dateYear, dateMonth);
+        monthKey = ShamsiDates.monthKey(rightNow.getTimeInMillis());
 
         TLGen_Peer peer_id = new TLGen_Peer_peerChannel();
         peer_id.channel_id = chat.id;

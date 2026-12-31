@@ -92,6 +92,7 @@ import androidx.recyclerview.widget.ListUpdateCallback;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -5656,7 +5657,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             containerView.addView(scheduleTimerContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 54 * 5, Gravity.TOP | Gravity.LEFT, 0, 50, 0, 0));
 
             long currentTime = System.currentTimeMillis();
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ShamsiDates.calendar();
             calendar.setTimeInMillis(currentTime);
             int currentYear = calendar.get(Calendar.YEAR);
             int currentDay = calendar.get(Calendar.DAY_OF_YEAR);

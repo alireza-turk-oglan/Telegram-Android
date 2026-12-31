@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListUpdateCallback;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
@@ -50,7 +51,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.GregorianCalendar;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -269,23 +269,25 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
         }
     }
 
-    private final static int minYear = 2013;
+    private static int minYear() {
+        return ShamsiDates.isOn() ? 1392 : 2013;
+    }
+
     private final static Pattern yearPatter = Pattern.compile("20[0-9]{1,2}");
-    private final static Pattern monthYearOrDayPatter = Pattern.compile("(\\w{3,}) ([0-9]{0,4})");
+    private final static Pattern shamsiYearPatter = Pattern.compile("1[34][0-9]{1,2}");
+    private final static Pattern monthYearOrDayPatter = Pattern.compile("(\\w{2,}) ([0-9]{0,4})");
     private final static Pattern yearOrDayAndMonthPatter = Pattern.compile("([0-9]{0,4}) (\\w{2,})");
 
     private final static Pattern shortDate = Pattern.compile("^([0-9]{1,4})(\\.| |/|\\-)([0-9]{1,4})$");
     private final static Pattern longDate = Pattern.compile("^([0-9]{1,2})(\\.| |/|\\-)([0-9]{1,2})(\\.| |/|\\-)([0-9]{1,4})$");
 
 
-    private final static int[] numberOfDaysEachMonth = new int[]{31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-
     public static void fillTipDates(String query, ArrayList<DateData> dates) {
         dates.clear();
         if (query == null) {
             return;
         }
-        String q = query.trim();
+        String q = ShamsiDates.searchQuery(query.trim());
         if (q.length() < 3) {
             return;
         }
@@ -340,7 +342,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
             int k = Integer.parseInt(g1);
             int k1 = Integer.parseInt(g2);
             if (k > 0 && k <= 31) {
-                if (k1 >= minYear && k <= 12) {
+                if (k1 >= minYear() && k <= 12) {
                     int selectedYear = k1;
                     int month = k - 1;
                     createForMonthYear(dates, month, selectedYear);
@@ -350,7 +352,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
                     int month = k1 - 1;
                     createForDayMonth(dates, day, month);
                 }
-            } else if (k >= minYear && k1 <= 12) {
+            } else if (k >= minYear() && k1 <= 12) {
                 int selectedYear = k;
                 int month = k1 - 1;
                 createForMonthYear(dates, month, selectedYear);
@@ -370,11 +372,11 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
             int month = Integer.parseInt(g2) - 1;
             int year = Integer.parseInt(g3);
             if (year >= 10 && year <= 99) {
-                year += 2000;
+                year = ShamsiDates.fullYear(year);
             }
-            int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-            if (validDateForMont(day - 1, month) && year >= minYear && year <= currentYear) {
-                Calendar calendar = Calendar.getInstance();
+            int currentYear = ShamsiDates.calendar().get(Calendar.YEAR);
+            if (validDateForMont(day - 1, month) && year >= minYear() && year <= currentYear) {
+                Calendar calendar = ShamsiDates.calendar();
                 calendar.set(year, month, day, 0, 0, 0);
                 long minDate = calendar.getTimeInMillis();
                 calendar.set(year, month, day + 1, 0, 0, 0);
@@ -385,13 +387,13 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
 
             return;
         }
-        if ((matcher = yearPatter.matcher(q)).matches()) {
+        if ((matcher = (ShamsiDates.isOn() ? shamsiYearPatter : yearPatter).matcher(q)).matches()) {
             int selectedYear = Integer.valueOf(q);
-            int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-            if (selectedYear < minYear) {
-                selectedYear = minYear;
+            int currentYear = ShamsiDates.calendar().get(Calendar.YEAR);
+            if (selectedYear < minYear()) {
+                selectedYear = minYear();
                 for (int i = currentYear; i >= selectedYear; i--) {
-                    Calendar calendar = Calendar.getInstance();
+                    Calendar calendar = ShamsiDates.calendar();
                     calendar.set(i, 0, 1, 0, 0, 0);
                     long minDate = calendar.getTimeInMillis();
                     calendar.set(i + 1, 0, 1, 0, 0, 0);
@@ -399,7 +401,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
                     dates.add(new DateData(Integer.toString(i), minDate, maxDate));
                 }
             } else if (selectedYear <= currentYear) {
-                Calendar calendar = Calendar.getInstance();
+                Calendar calendar = ShamsiDates.calendar();
                 calendar.set(selectedYear, 0, 1, 0, 0, 0);
                 long minDate = calendar.getTimeInMillis();
                 calendar.set(selectedYear + 1, 0, 1, 0, 0, 0);
@@ -419,7 +421,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
                     int day = k - 1;
                     createForDayMonth(dates, day, month);
                     return;
-                } else if (k >= minYear) {
+                } else if (k >= minYear()) {
                     int selectedYear = k;
                     createForMonthYear(dates, month, selectedYear);
                     return;
@@ -437,7 +439,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
                     int day = k - 1;
                     createForDayMonth(dates, day, month);
                     return;
-                } else if (k >= minYear) {
+                } else if (k >= minYear()) {
                     int selectedYear = k;
                     createForMonthYear(dates, month, selectedYear);
                 }
@@ -446,12 +448,12 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
 
         if (!TextUtils.isEmpty(q) && q.length() > 2) {
             int month = getMonth(q);
-            long today = Calendar.getInstance().getTimeInMillis();
+            long today = ShamsiDates.calendar().getTimeInMillis();
             if (month >= 0) {
-                int selectedYear = minYear;
-                int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+                int selectedYear = minYear();
+                int currentYear = ShamsiDates.calendar().get(Calendar.YEAR);
                 for (int j = currentYear; j >= selectedYear; j--) {
-                    Calendar calendar = Calendar.getInstance();
+                    Calendar calendar = ShamsiDates.calendar();
                     calendar.set(j, month, 1, 0, 0, 0);
                     long minDate = calendar.getTimeInMillis();
                     if (minDate > today) {
@@ -466,10 +468,10 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
     }
 
     private static void createForMonthYear(ArrayList<DateData> dates, int month, int selectedYear) {
-        int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-        long today = Calendar.getInstance().getTimeInMillis();
-        if (selectedYear >= minYear && selectedYear <= currentYear) {
-            Calendar calendar = Calendar.getInstance();
+        int currentYear = ShamsiDates.calendar().get(Calendar.YEAR);
+        long today = ShamsiDates.calendar().getTimeInMillis();
+        if (selectedYear >= minYear() && selectedYear <= currentYear) {
+            Calendar calendar = ShamsiDates.calendar();
             calendar.set(selectedYear, month, 1, 0, 0, 0);
             long minDate = calendar.getTimeInMillis();
             if (minDate > today) {
@@ -483,14 +485,13 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
 
     private static void createForDayMonth(ArrayList<DateData> dates, int day, int month) {
         if (validDateForMont(day, month)) {
-            int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-            long today = Calendar.getInstance().getTimeInMillis();
-            GregorianCalendar georgianCal = (GregorianCalendar) GregorianCalendar.getInstance();
-            for (int i = currentYear; i >= minYear; i--) {
-                if (month == 1 && day == 28 && !georgianCal.isLeapYear(i)) {
+            int currentYear = ShamsiDates.calendar().get(Calendar.YEAR);
+            long today = ShamsiDates.calendar().getTimeInMillis();
+            for (int i = currentYear; i >= minYear(); i--) {
+                if (day >= ShamsiDates.monthLength(i, month)) {
                     continue;
                 }
-                Calendar calendar = Calendar.getInstance();
+                Calendar calendar = ShamsiDates.calendar();
                 calendar.set(i, month, day + 1, 0, 0, 0);
                 long minDate = calendar.getTimeInMillis();
                 if (minDate > today) {
@@ -509,7 +510,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
 
     private static boolean validDateForMont(int day, int month) {
         if (month >= 0 && month < 12) {
-            if (day >= 0 && day < numberOfDaysEachMonth[month]) {
+            if (day >= 0 && day < ShamsiDates.monthLength(ShamsiDates.anyLeapYear(), month)) {
                 return true;
             }
         }
@@ -535,6 +536,9 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
     }
 
     public static int getMonth(String q) {
+        if (ShamsiDates.isOn()) {
+            return ShamsiDates.searchMonth(q);
+        }
         String[] months = new String[]{
                 LocaleController.getString(R.string.January).toLowerCase(),
                 LocaleController.getString(R.string.February).toLowerCase(),

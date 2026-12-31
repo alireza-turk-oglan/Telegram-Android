@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -798,6 +799,13 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
                                 listViewAdapter.notifyItemChanged(untilDateRow);
                                 break;
                             case 4: {
+                                if (ShamsiDates.isOn()) { // the date dialog of Android has no Shamsi calendar
+                                    AlertsCreator.createDatePickerDialog(getParentActivity(), LocaleController.getString(R.string.UserRestrictionsCustom), LocaleController.getString(R.string.Set), bannedRights.until_date, (notify, date, repeatPeriod) -> {
+                                        bannedRights.until_date = date;
+                                        listViewAdapter.notifyItemChanged(untilDateRow);
+                                    });
+                                    break;
+                                }
                                 Calendar calendar = Calendar.getInstance();
                                 int year = calendar.get(Calendar.YEAR);
                                 int monthOfYear = calendar.get(Calendar.MONTH);

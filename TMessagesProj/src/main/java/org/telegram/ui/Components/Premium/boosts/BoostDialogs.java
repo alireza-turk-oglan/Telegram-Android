@@ -28,6 +28,7 @@ import android.widget.Toast;
 
 import androidx.core.graphics.ColorUtils;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -271,7 +272,7 @@ public class BoostDialogs {
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
         long currentTime = System.currentTimeMillis();
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         calendar.setTimeInMillis(currentTime);
         int currentYear = calendar.get(Calendar.YEAR);
 

@@ -10,20 +10,29 @@ public enum ToolSettings {
 
     NUMERIC_ID("numericId"),
     MUTUAL_CONTACTS("mutualContacts"),
-    MESSAGE_SHOT("messageShot");
+    MESSAGE_SHOT("messageShot"),
+    SHAMSI_DATES("shamsiDates");
 
     private final String key;
+    /** Read once: dates ask for their switch each time that one is drawn. */
+    private volatile Boolean on;
 
     ToolSettings(String key) {
         this.key = key;
     }
 
     public boolean isOn() {
-        return prefs().getBoolean(key, true);
+        Boolean value = on;
+        if (value == null) {
+            on = value = prefs().getBoolean(key, true);
+        }
+        return value;
     }
 
     public void toggle() {
-        prefs().edit().putBoolean(key, !isOn()).apply();
+        final boolean value = !isOn();
+        on = value;
+        prefs().edit().putBoolean(key, value).apply();
     }
 
     private static SharedPreferences prefs() {

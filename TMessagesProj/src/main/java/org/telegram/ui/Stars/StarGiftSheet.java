@@ -22,6 +22,7 @@ import static org.telegram.ui.Stars.StarsIntroActivity.replaceStarsWithPlain;
 import static org.telegram.ui.Stars.StarsIntroActivity.setGiftImage;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.FileLog;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -5073,7 +5074,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
     /** "Nov 5 at 13:15" as in the designs; the year only when it is not this one. */
     private static String formatDateAtTime(int date) {
         final java.util.Date d = new java.util.Date(date * 1000L);
-        final java.util.Calendar then = java.util.Calendar.getInstance(), now = java.util.Calendar.getInstance();
+        final java.util.Calendar then = ShamsiDates.calendar(), now = ShamsiDates.calendar();
         then.setTime(d);
         final LocaleController lc = LocaleController.getInstance();
         final String day = then.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR) ?

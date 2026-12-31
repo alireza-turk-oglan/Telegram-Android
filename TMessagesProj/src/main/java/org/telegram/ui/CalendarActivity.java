@@ -10,6 +10,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import me.vkryl.android.animator.FactorAnimator;
+import org.alireza.dates.ShamsiDates;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import android.graphics.RectF;
 import android.graphics.Color;
@@ -73,7 +74,6 @@ import org.telegram.ui.Stories.StoriesController;
 import org.telegram.ui.Stories.StoryViewer;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 
-import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Calendar;
 
@@ -153,7 +153,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
         this.photosVideosTypeFilter = photosVideosTypeFilter;
 
         if (selectedDate != 0) {
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ShamsiDates.calendar();
             calendar.setTimeInMillis(selectedDate * 1000L);
             selectedYear = calendar.get(Calendar.YEAR);
             selectedMonth = calendar.get(Calendar.MONTH);
@@ -324,15 +324,15 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
         boolean showBottomPanel = calendarType == TYPE_CHAT_ACTIVITY && canClearHistory;
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0, 0, 36, 0, showBottomPanel ? 48 : 0));
 
-        final String[] daysOfWeek = new String[]{
+        final String[] daysOfWeek = ShamsiDates.weekFromMonday(
                 LocaleController.getString(R.string.CalendarWeekNameShortMonday),
                 LocaleController.getString(R.string.CalendarWeekNameShortTuesday),
                 LocaleController.getString(R.string.CalendarWeekNameShortWednesday),
                 LocaleController.getString(R.string.CalendarWeekNameShortThursday),
                 LocaleController.getString(R.string.CalendarWeekNameShortFriday),
                 LocaleController.getString(R.string.CalendarWeekNameShortSaturday),
-                LocaleController.getString(R.string.CalendarWeekNameShortSunday),
-        };
+                LocaleController.getString(R.string.CalendarWeekNameShortSunday)
+        );
 
         calendarSignatureView = new View(context) {
             @Override
@@ -376,7 +376,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
 
         fragmentView = contentView;
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         startFromYear = calendar.get(Calendar.YEAR);
         startFromMonth = calendar.get(Calendar.MONTH);
 
@@ -596,7 +596,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
         }
         req.offset_id = lastId;
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         listView.setItemAnimator(null);
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (error == null) {
@@ -703,7 +703,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
     private void updateFromStoriesList() {
         loading = storiesList.isLoading();
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         messagesByYearMounth.clear();
         minDate = Integer.MAX_VALUE;
         for (int i = 0; i < storiesList.messageObjects.size(); ++i) {
@@ -1286,12 +1286,11 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
                 }
             }
 
-            YearMonth yearMonthObject = YearMonth.of(year, monthInYear + 1);
-            daysInMonth = yearMonthObject.lengthOfMonth();
+            daysInMonth = ShamsiDates.monthLength(year, monthInYear);
 
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ShamsiDates.calendar();
             calendar.set(year, monthInYear, 0);
-            startDayOfWeek = (calendar.get(Calendar.DAY_OF_WEEK) + 6) % 7;
+            startDayOfWeek = (ShamsiDates.weekColumn(calendar.get(Calendar.DAY_OF_WEEK)) + 1) % 7;
             startMonthTime = (int) (calendar.getTimeInMillis() / 1000L);
 
             int totalColumns = daysInMonth + startDayOfWeek;

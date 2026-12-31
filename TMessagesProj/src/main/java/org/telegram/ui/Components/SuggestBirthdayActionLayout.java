@@ -15,6 +15,7 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
@@ -77,15 +78,16 @@ public class SuggestBirthdayActionLayout implements ActionCardLayout {
         titles = new Text[count];
         values = new Text[count];
 
+        final TLGen_Birthday shown = ShamsiDates.birthdayToShow(action.birthday);
         titles[0] = new Text(getString(R.string.DateDay), 11);
-        values[0] = new Text("" + action.birthday.day, 11, AndroidUtilities.bold());
+        values[0] = new Text("" + shown.day, 11, AndroidUtilities.bold());
 
         titles[1] = new Text(getString(R.string.DateMonth), 11);
-        values[1] = new Text("" + getMonthName(action.birthday.month - 1), 11, AndroidUtilities.bold());
+        values[1] = new Text("" + getMonthName(shown.month - 1), 11, AndroidUtilities.bold());
 
         if ((action.birthday.flags & 1) != 0) {
             titles[2] = new Text(getString(R.string.DateYear), 11);
-            values[2] = new Text("" + action.birthday.year, 11, AndroidUtilities.bold());
+            values[2] = new Text("" + shown.year, 11, AndroidUtilities.bold());
         }
 
         hasButton = !messageObject.isOutOwner();
@@ -104,7 +106,7 @@ public class SuggestBirthdayActionLayout implements ActionCardLayout {
         };
         if (month < 0 || month >= months.length)
             return "" + month;
-        return getString(months[month]);
+        return ShamsiDates.monthName(month, getString(months[month]));
     }
 
     @Override

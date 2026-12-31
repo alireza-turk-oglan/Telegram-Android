@@ -2,6 +2,7 @@ package org.alireza.tools;
 
 import android.view.View;
 
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
@@ -16,10 +17,11 @@ public class TgToolsActivity extends UniversalFragment {
     private static final int ID_NUMERIC_ID = 2;
     private static final int ID_MUTUAL_CONTACTS = 3;
     private static final int ID_MESSAGE_SHOT = 4;
+    private static final int ID_SHAMSI_DATES = 5;
 
     /** What the settings row says under the title. */
     public static CharSequence settingsInfo() {
-        return Texts.pick("Numeric ID, mutual contacts and Shot", "آیدی عددی، مخاطب دوطرفه و Shot");
+        return Texts.pick("Numeric ID, mutual contacts, Shot and Shamsi dates", "آیدی عددی، مخاطب دوطرفه، Shot و تاریخ شمسی");
     }
 
     @Override
@@ -40,6 +42,11 @@ public class TgToolsActivity extends UniversalFragment {
         items.add(UItem.asShadow(Texts.pick(
             "Turns one message or several selected ones into a 4K image, from the message menu or the bar of selected messages.",
             "از یک پیام یا چند پیام انتخاب‌شده یک عکس 4K می‌سازد؛ از منوی پیام یا نوار پیام‌های انتخاب‌شده.")));
+        items.add(UItem.asHeader(Texts.pick("Dates", "تاریخ")));
+        items.add(UItem.asCheck(ID_SHAMSI_DATES, Texts.pick("Shamsi dates", "تاریخ شمسی")).setChecked(ToolSettings.SHAMSI_DATES.isOn()));
+        items.add(UItem.asShadow(Texts.pick(
+            "Dates in chats, the calendar, search and date pickers are in the Persian calendar.",
+            "تاریخ چت‌ها، تقویم، جستجو و انتخاب تاریخ شمسی نشان داده می‌شود.")));
     }
 
     @Override
@@ -53,6 +60,10 @@ public class TgToolsActivity extends UniversalFragment {
         } else if (item.id == ID_MESSAGE_SHOT) {
             ToolSettings.MESSAGE_SHOT.toggle();
             listView.adapter.update(true);
+        } else if (item.id == ID_SHAMSI_DATES) {
+            ToolSettings.SHAMSI_DATES.toggle();
+            listView.adapter.update(true);
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
         }
     }
 

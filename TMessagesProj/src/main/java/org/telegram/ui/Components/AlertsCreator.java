@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import org.alireza.dates.ShamsiDates;
 import org.telegram.messenger.simbinding.SimBindActivity;
 import org.telegram.messenger.simbinding.SimBindController;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -154,7 +155,6 @@ import org.telegram.ui.community.cells.CommunityBanGroupConfirmCell;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -4157,7 +4157,7 @@ public class AlertsCreator {
         int day = dayPicker.getValue();
         int hour = hourPicker.getValue();
         int minute = minutePicker.getValue();
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
 
         long systemTime = System.currentTimeMillis();
         calendar.setTimeInMillis(systemTime);
@@ -4261,7 +4261,7 @@ public class AlertsCreator {
 
     public static long checkFormattedDateInput(ButtonWithCounterView button, NumberPicker dayPicker, NumberPicker monthPicker, NumberPicker hourPicker, NumberPicker minutePicker ) {
         final long systemTime = System.currentTimeMillis();
-        final Calendar calendar = Calendar.getInstance();
+        final Calendar calendar = ShamsiDates.calendar();
         calendar.setTimeInMillis(systemTime);
 
         final int currentYear = calendar.get(Calendar.YEAR);
@@ -4561,7 +4561,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                final Calendar c = Calendar.getInstance();
+                final Calendar c = ShamsiDates.calendar();
                 final int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 final long date = c.getTimeInMillis();
@@ -4926,7 +4926,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                Calendar c = Calendar.getInstance();
+                Calendar c = ShamsiDates.calendar();
                 int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 long date = c.getTimeInMillis();
@@ -5080,7 +5080,7 @@ public class AlertsCreator {
         linearLayout.setWeightSum(1.0f);
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         int minYear = calendar.get(Calendar.YEAR) - 149;
         calendar.setTimeInMillis(System.currentTimeMillis());
         int thisDay = calendar.get(Calendar.DAY_OF_MONTH);
@@ -5092,7 +5092,7 @@ public class AlertsCreator {
             if (yearPicker.getValue() == undefinedYear) {
                 dayPicker.setMinValue(1);
                 try {
-                    dayPicker.setMaxValue(YearMonth.of(2024, 1 + monthPicker.getValue()).lengthOfMonth());
+                    dayPicker.setMaxValue(ShamsiDates.monthLength(ShamsiDates.anyLeapYear(), monthPicker.getValue()));
                 } catch (Exception e) {
                     FileLog.e(e);
                     dayPicker.setMaxValue(31);
@@ -5108,7 +5108,7 @@ public class AlertsCreator {
                 } else {
                     dayPicker.setMinValue(1);
                     try {
-                        dayPicker.setMaxValue(YearMonth.of(yearPicker.getValue(), 1 + monthPicker.getValue()).lengthOfMonth());
+                        dayPicker.setMaxValue(ShamsiDates.monthLength(yearPicker.getValue(), monthPicker.getValue()));
                     } catch (Exception e) {
                         FileLog.e(e);
                         dayPicker.setMaxValue(31);
@@ -5117,7 +5117,7 @@ public class AlertsCreator {
             } else {
                 dayPicker.setMinValue(1);
                 try {
-                    dayPicker.setMaxValue(YearMonth.of(yearPicker.getValue(), 1 + monthPicker.getValue()).lengthOfMonth());
+                    dayPicker.setMaxValue(ShamsiDates.monthLength(yearPicker.getValue(), monthPicker.getValue()));
                 } catch (Exception e) {
                     FileLog.e(e);
                     dayPicker.setMaxValue(31);
@@ -5151,6 +5151,9 @@ public class AlertsCreator {
         monthPicker.setWrapSelectorWheel(false);
         linearLayout.addView(monthPicker, LayoutHelper.createLinear(0, 54 * 5, 0.5f));
         monthPicker.setFormatter(value -> {
+            if (ShamsiDates.isOn()) {
+                return ShamsiDates.monthName(value);
+            }
             switch (value) {
                 case 0: return LocaleController.getString(R.string.January);
                 case 1: return LocaleController.getString(R.string.February);
@@ -5179,10 +5182,11 @@ public class AlertsCreator {
         yearPicker.setOnScrollListener(onScrollListener);
 
         if (currentBirthday != null) {
-            dayPicker.setValue(currentBirthday.day);
-            monthPicker.setValue(currentBirthday.month - 1);
-            if ((currentBirthday.flags & 1) != 0) {
-                yearPicker.setValue(currentBirthday.year);
+            final TLGen_Birthday shownBirthday = ShamsiDates.birthdayToShow(currentBirthday);
+            dayPicker.setValue(shownBirthday.day);
+            monthPicker.setValue(shownBirthday.month - 1);
+            if ((shownBirthday.flags & 1) != 0) {
+                yearPicker.setValue(shownBirthday.year);
             } else {
                 yearPicker.setValue(undefinedYear);
             }
@@ -5264,7 +5268,7 @@ public class AlertsCreator {
                 b.year = yearPicker.getValue();
             }
             builder.getDismissRunnable().run();
-            whenSelectedBirthday.run(b);
+            whenSelectedBirthday.run(ShamsiDates.birthdayToSave(b));
         });
 
         if (showDelete) {
@@ -5305,7 +5309,7 @@ public class AlertsCreator {
         builder.setApplyBottomPadding(false);
 
         final long currentTime = System.currentTimeMillis();
-        final Calendar calendar = Calendar.getInstance();
+        final Calendar calendar = ShamsiDates.calendar();
         calendar.setTimeInMillis(currentTime);
         final int currentYear = calendar.get(Calendar.YEAR);
 
@@ -5653,7 +5657,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                Calendar c = Calendar.getInstance();
+                Calendar c = ShamsiDates.calendar();
                 int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 long date = c.getTimeInMillis();
@@ -5845,7 +5849,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                Calendar c = Calendar.getInstance();
+                Calendar c = ShamsiDates.calendar();
                 int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 long date = c.getTimeInMillis();
@@ -6406,7 +6410,7 @@ public class AlertsCreator {
     private static void checkCalendarDate(long minDate, NumberPicker dayPicker, NumberPicker monthPicker, NumberPicker yearPicker) {
         int month, year;
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         calendar.setTimeInMillis(minDate);
         int minYear = calendar.get(Calendar.YEAR);
         int minMonth = calendar.get(Calendar.MONTH);
@@ -6523,6 +6527,9 @@ public class AlertsCreator {
         monthPicker.setWrapSelectorWheel(false);
         linearLayout.addView(monthPicker, LayoutHelper.createLinear(0, 54 * 5, 0.5f));
         monthPicker.setFormatter(value -> {
+            if (ShamsiDates.isOn()) {
+                return ShamsiDates.monthName(value);
+            }
             switch (value) {
                 case 0: return LocaleController.getString(R.string.January);
                 case 1: return LocaleController.getString(R.string.February);
@@ -6543,7 +6550,7 @@ public class AlertsCreator {
         });
         monthPicker.setOnValueChangedListener(onValueChangeListener);
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         calendar.setTimeInMillis(minDate);
         int minYear = calendar.get(Calendar.YEAR);
         calendar.setTimeInMillis(System.currentTimeMillis());
@@ -8902,7 +8909,7 @@ public class AlertsCreator {
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
         long currentTime = System.currentTimeMillis();
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ShamsiDates.calendar();
         calendar.setTimeInMillis(currentTime);
         int currentYear = calendar.get(Calendar.YEAR);
 
@@ -8925,8 +8932,10 @@ public class AlertsCreator {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
                 final LocalDate thisDate = LocalDate.now().plusDays(value);
-                final int year = thisDate.getYear();
                 final long date = thisDate.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli();
+                final Calendar c = ShamsiDates.calendar();
+                c.setTimeInMillis(date);
+                final int year = c.get(Calendar.YEAR);
                 if (year == currentYear) {
                     return (
                             LocaleController.getInstance().getFormatterWeek().format(date) +
