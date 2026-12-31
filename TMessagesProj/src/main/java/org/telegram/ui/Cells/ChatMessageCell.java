@@ -5472,6 +5472,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private boolean checkTextSelection(MotionEvent event) {
+        return checkTextSelection(event, false);
+    }
+
+    /** A touch on this message under its open menu, where the text can be selected without selecting the message first. */
+    public boolean onMenuTextTouch(MotionEvent event) {
+        return currentMessageObject != null && checkTextSelection(event, true);
+    }
+
+    private boolean checkTextSelection(MotionEvent event, boolean inMenu) {
         if (delegate == null) return false;
         TextSelectionHelper.ChatListTextSelectionHelper textSelectionHelper = delegate.getTextSelectionHelper();
         if (textSelectionHelper == null || textSelectionHelper.isMenuEmpty()) {
@@ -5483,7 +5492,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return false;
         }
 
-        if ((!drawSelectionBackground && currentMessagesGroup == null) || (currentMessagesGroup != null && !delegate.hasSelectedMessages())) {
+        if (!inMenu && (!drawSelectionBackground && currentMessagesGroup == null) || !inMenu && (currentMessagesGroup != null && !delegate.hasSelectedMessages())) {
             return false;
         }
 

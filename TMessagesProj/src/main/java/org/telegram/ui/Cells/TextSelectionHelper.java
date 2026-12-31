@@ -2157,6 +2157,13 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
         public static int TYPE_FACTCHECK = 3;
         public static int TYPE_RICH = 4;
 
+        /** Selects the word under the last touch without waiting for a hold. */
+        public void selectWordNow() {
+            cancelTextSelectionRunnable();
+            startSelectionRunnable.run();
+            finishOneTouchSelection();
+        }
+
         public void select(ChatMessageCell cell, int start, int end) {
             if (cell == null) {
                 return;
@@ -2311,13 +2318,15 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                 oldAnimator.cancel();
             }
 
+            // In the menu of a message its row is not marked, so there is no mark to fade out.
+            final boolean wasMarked = newView.isDrawingSelectionBackground();
             ValueAnimator animator = ValueAnimator.ofFloat(0, 1f);
             animator.addUpdateListener(animation -> {
                 enterProgress = (float) animation.getAnimatedValue();
                 if (textSelectionOverlay != null) {
                     textSelectionOverlay.invalidate();
                 }
-                if (selectedView != null && selectedView.getCurrentMessagesGroup() == null && idChanged) {
+                if (selectedView != null && selectedView.getCurrentMessagesGroup() == null && idChanged && wasMarked) {
                     selectedView.setSelectedBackgroundProgress(1f - enterProgress);
                 }
             });
