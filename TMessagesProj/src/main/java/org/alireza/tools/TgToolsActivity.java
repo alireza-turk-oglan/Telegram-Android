@@ -21,7 +21,7 @@ public class TgToolsActivity extends UniversalFragment {
 
     /** What the settings row says under the title. */
     public static CharSequence settingsInfo() {
-        return Texts.pick("Numeric ID, mutual contacts, Shot and Shamsi dates", "آیدی عددی، مخاطب دوطرفه، عکس از پیام و تاریخ شمسی");
+        return Texts.pick("Numeric ID, mutual contacts, Shot and Shamsi dates", "آیدی عددی، مخاطب دوطرفه، اسکرین شات از پیام و تاریخ شمسی");
     }
 
     @Override
@@ -38,7 +38,7 @@ public class TgToolsActivity extends UniversalFragment {
             "The ID is in profiles, in the form that the Bot API uses. Tap it to copy. The sign with two arrows is for contacts who have you in their contacts too.",
             "آیدی در پروفایل‌ها و به شکلی است که Bot API استفاده می‌کند. برای کپی، رویش بزن. علامت دو فلش برای مخاطبی است که تو هم در مخاطبینش هستی.")));
         items.add(UItem.asHeader(Texts.pick("Messages", "پیام‌ها")));
-        items.add(UItem.asCheck(ID_MESSAGE_SHOT, Texts.pick("Shot", "عکس از پیام")).setChecked(ToolSettings.MESSAGE_SHOT.isOn()));
+        items.add(UItem.asCheck(ID_MESSAGE_SHOT, Texts.pick("Shot", "اسکرین شات از پیام")).setChecked(ToolSettings.MESSAGE_SHOT.isOn()));
         items.add(UItem.asShadow(Texts.pick(
             "Turns one message or several selected ones into a 4K image, from the message menu or the bar of selected messages.",
             "از یک پیام یا چند پیام انتخاب‌شده یک عکس 4K می‌سازد؛ از منوی پیام یا نوار پیام‌های انتخاب‌شده.")));

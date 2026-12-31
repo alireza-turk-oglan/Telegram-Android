@@ -28,7 +28,7 @@ public final class MessageShot {
     private MessageShot() {}
 
     public static String title() {
-        return Texts.pick("Shot", "عکس از پیام");
+        return Texts.pick("Shot", "اسکرین شات از پیام");
     }
 
     /** Goes after our other options, which follow "Copy", or before "Delete". */
