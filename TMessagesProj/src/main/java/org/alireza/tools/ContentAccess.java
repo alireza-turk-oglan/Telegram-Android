@@ -43,7 +43,7 @@ public final class ContentAccess {
 
     /** Media of this kind is not even listed in the download manager; other protected files may still load to be viewed in the app. */
     public static boolean isOneTime(MessageObject message) {
-        return message.isVoiceOnce() || message.isRoundOnce() || MessageObject.isSecretMedia(message.messageOwner) || message.needDrawBluredPreview();
+        return false; // message.isVoiceOnce() || message.isRoundOnce() || MessageObject.isSecretMedia(message.messageOwner) || message.needDrawBluredPreview();
     }
 
     public static boolean isAllowed(MessageObject message) {
